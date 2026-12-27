@@ -155,7 +155,7 @@
       </div>
     </div>
     <div class="flex items-center gap-1.5 mt-1 overflow-x-auto">
-      <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">🪙 <span id="hdr-gold">999M</span></div>
+      <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">🪙 <span id="hdr-gold">500</span></div>
       <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 shrink-0">💎 <span id="hdr-dia">20</span></div>
       <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-500/35 shrink-0">IP <span id="hdr-ip">112</span></div>
       <button id="btn-cheat" class="hidden-view px-2.5 py-0.5 rounded-full text-[11px] font-black bg-purple-600 text-white border border-purple-400/60 shrink-0">⚡ Cheat</button>
@@ -194,7 +194,6 @@
       <div class="flex flex-col items-end gap-1.5">
         <canvas id="radar-canvas" width="96" height="96"></canvas>
         <div id="hud-gate-dist" class="px-2 py-0.5 rounded-full text-[10px] font-bold glass text-amber-200">Brána: 0m</div>
-        <button id="btn-interact" class="hidden-view pointer-auto px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white border border-emerald-300/60 shadow-lg">Interagovať</button>
       </div>
     </div>
   </div>
@@ -236,7 +235,7 @@
     <div id="item-detail-card" class="glass rounded-2xl w-full max-w-sm p-4 border border-amber-400/35 shadow-2xl"></div>
   </div>
 
-  <!-- AUTH SCREEN (SINGLE USERNAME = CHARACTER NAME) -->
+  <!-- AUTH SCREEN -->
   <div id="auth-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
     <div class="glass rounded-2xl w-full max-w-sm p-5 border border-amber-500/40 shadow-2xl">
       <div class="text-center">
@@ -265,7 +264,7 @@
     </div>
   </div>
 
-  <!-- CHARACTER CREATOR SCREEN (WITH LIVE 3D PREVIEW) -->
+  <!-- CHARACTER CREATOR SCREEN -->
   <div id="creator-screen" class="hidden-view fixed inset-0 z-[105] flex items-center justify-center p-3 bg-slate-950/95 backdrop-blur-md">
     <div class="glass rounded-2xl w-full max-w-md max-h-[94vh] overflow-y-auto p-4 border border-indigo-400/40 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
@@ -275,13 +274,10 @@
         </div>
         <button id="cr-close" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600">✕</button>
       </div>
-
-      <!-- LIVE 3D CHARACTER PREVIEW -->
       <div class="relative w-full h-48 rounded-xl overflow-hidden border border-indigo-400/35 bg-slate-900 mb-3">
         <canvas id="creator-canvas" class="w-full h-full block"></canvas>
         <div class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-black/55 text-[10px] font-bold text-slate-200">Živý 3D náhľad</div>
       </div>
-
       <div class="space-y-3 text-xs">
         <div>
           <div class="font-bold text-slate-300 mb-1">Pohlavie / typ postavy</div>
@@ -308,7 +304,6 @@
           <div id="cr-eye-color" class="flex items-center gap-2 flex-wrap"></div>
         </div>
       </div>
-
       <button id="cr-save" class="w-full mt-4 py-3 rounded-xl font-black text-sm bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg">Uložiť postavu a hrať</button>
     </div>
   </div>
@@ -321,17 +316,13 @@
     'use strict';
 
     // =========================================================================
-    // DATA & CONSTANTS
+    // CONSTANTS & ADMIN ACCOUNT
     // =========================================================================
+    var ADMIN_USER = 'admin';
+    var ADMIN_PASS = 'ironash2026';
     var ACCOUNTS_KEY = 'iron_ash_v30_accounts';
     var SESSION_KEY = 'iron_ash_v30_session';
     var SAVE_PREFIX = 'iron_ash_v30_save_';
-    var ADMIN_USER = 'admin';
-    var ADMIN_PASS = 'ironash2026';
-
-    function isAdminUser(username) {
-      return !!username && username.toLowerCase() === ADMIN_USER;
-    }
 
     var SKIN_COLORS = ['#f8d9c6', '#ecc09f', '#d29c72', '#a86f49', '#6e472d'];
     var HAIR_COLORS = ['#1c1917', '#5c3a21', '#d9a441', '#b91c1c', '#e2e8f0'];
@@ -352,15 +343,15 @@
     };
 
     var ZONES = [
-      { id: 'nw', name: 'Ľadový Štít', gx: -1, gz: -1, tier: 'T3', danger: 'red', ground: 0x3f5466, road: 0x6b7280, enemyCol: 0x38bdf8 },
-      { id: 'n', name: 'Čierne Močiare', gx: 0, gz: -1, tier: 'T2', danger: 'yellow', ground: 0x2f4338, road: 0x57534e, enemyCol: 0x84cc16 },
-      { id: 'ne', name: 'Vulkanické Srdce', gx: 1, gz: -1, tier: 'T3', danger: 'red', ground: 0x452724, road: 0x52413d, enemyCol: 0xf97316 },
-      { id: 'w', name: 'Hmlistý Hvozd', gx: -1, gz: 0, tier: 'T2', danger: 'yellow', ground: 0x2d4a35, road: 0x7a6548, enemyCol: 0x10b981 },
-      { id: 'c', name: 'Zelené Údolie', gx: 0, gz: 0, tier: 'T1', danger: 'safe', ground: 0x3e6238, road: 0x8c704c, enemyCol: 0xef4444 },
-      { id: 'e', name: 'Spálené Trosky', gx: 1, gz: 0, tier: 'T2', danger: 'yellow', ground: 0x574032, road: 0x6e5a4a, enemyCol: 0xea580c },
-      { id: 'sw', name: 'Pobrežie', gx: -1, gz: 1, tier: 'T1', danger: 'safe', ground: 0x4b6447, road: 0x9b835b, enemyCol: 0x06b6d4 },
-      { id: 's', name: 'Zlatá Pláň', gx: 0, gz: 1, tier: 'T1', danger: 'safe', ground: 0x6b6735, road: 0x9a7d52, enemyCol: 0xeab308 },
-      { id: 'se', name: 'Zakázaná Pustatina', gx: 1, gz: 1, tier: 'T3', danger: 'red', ground: 0x44324a, road: 0x5e4d63, enemyCol: 0xc084fc }
+      { id: 'nw', name: 'Ľadový Štít', gx: -1, gz: -1, tier: 'T3', danger: 'red', ground: '#3f5466', road: '#6b7280', enemyCol: 0x38bdf8 },
+      { id: 'n', name: 'Čierne Močiare', gx: 0, gz: -1, tier: 'T2', danger: 'yellow', ground: '#2f4338', road: '#57534e', enemyCol: 0x84cc16 },
+      { id: 'ne', name: 'Vulkanické Srdce', gx: 1, gz: -1, tier: 'T3', danger: 'red', ground: '#452724', road: '#52413d', enemyCol: 0xf97316 },
+      { id: 'w', name: 'Hmlistý Hvozd', gx: -1, gz: 0, tier: 'T2', danger: 'yellow', ground: '#2d4a35', road: '#7a6548', enemyCol: 0x10b981 },
+      { id: 'c', name: 'Zelené Údolie', gx: 0, gz: 0, tier: 'T1', danger: 'safe', ground: '#3e6238', road: '#8c704c', enemyCol: 0xef4444 },
+      { id: 'e', name: 'Spálené Trosky', gx: 1, gz: 0, tier: 'T2', danger: 'yellow', ground: '#574032', road: '#6e5a4a', enemyCol: 0xea580c },
+      { id: 'sw', name: 'Pobrežie', gx: -1, gz: 1, tier: 'T1', danger: 'safe', ground: '#4b6447', road: '#9b835b', enemyCol: 0x06b6d4 },
+      { id: 's', name: 'Zlatá Pláň', gx: 0, gz: 1, tier: 'T1', danger: 'safe', ground: '#6b6735', road: '#9a7d52', enemyCol: 0xeab308 },
+      { id: 'se', name: 'Zakázaná Pustatina', gx: 1, gz: 1, tier: 'T3', danger: 'red', ground: '#44324a', road: '#5e4d63', enemyCol: 0xc084fc }
     ];
 
     var WEAPONS = {
@@ -379,12 +370,12 @@
     };
 
     var PERKS = [
-      { id: 'str1', name: 'Sila I', desc: '+10% DMG', cost: 2, type: 'dmg' },
-      { id: 'vit1', name: 'Vitalita I', desc: '+45 Max HP', cost: 2, type: 'hp' },
-      { id: 'def1', name: 'Železná koža', desc: '+12 Obrana', cost: 2, type: 'def' },
-      { id: 'cdr1', name: 'Rýchle ruky', desc: '-12% Cooldown', cost: 3, type: 'cdr' },
-      { id: 'crit1', name: 'Ostrostrelec', desc: '+12% Crit šanca', cost: 3, type: 'crit' },
-      { id: 'xp1', name: 'Rýchly študent', desc: '+25% XP zisk', cost: 3, type: 'xp' }
+      { id: 'str1', name: 'Sila I', desc: '+10% DMG', cost: 2 },
+      { id: 'vit1', name: 'Vitalita I', desc: '+45 Max HP', cost: 2 },
+      { id: 'def1', name: 'Železná koža', desc: '+12 Obrana', cost: 2 },
+      { id: 'cdr1', name: 'Rýchle ruky', desc: '-12% Cooldown', cost: 3 },
+      { id: 'crit1', name: 'Ostrostrelec', desc: '+12% Crit šanca', cost: 3 },
+      { id: 'xp1', name: 'Rýchly študent', desc: '+25% XP zisk', cost: 3 }
     ];
 
     var NAV_TABS = [
@@ -406,14 +397,18 @@
     var activeTab = 'map';
     var soundOn = true;
     var state = null;
-    var bjState = { active: false, deck: [], player: [], dealer: [], bet: 1000, msg: 'Zadaj stávku a stlač Rozdať!' };
+    var bjState = { active: false, player: [], dealer: [], bet: 100, msg: 'Zadaj stávku a stlač Rozdať!' };
+
+    function isAdminUser(u) {
+      return String(u || '').trim().toLowerCase() === ADMIN_USER;
+    }
 
     function defaultState(username) {
-      var admin = isAdminUser(username);
+      var adm = isAdminUser(username);
       return {
-        silver: admin ? 999999999 : 500,
-        diamonds: admin ? 999999 : 20,
-        perkPoints: admin ? 500 : 0,
+        silver: adm ? 999999999 : 500,
+        diamonds: adm ? 999999 : 20,
+        perkPoints: adm ? 500 : 0,
         lv: 1,
         xp: 0,
         xpNeed: 100,
@@ -421,10 +416,10 @@
         potions: 5,
         weapon: 'sword',
         weaponLv: 1,
-        weaponRarity: 'rare',
-        armor: { helm: { lv: 1, rarity: 'common' }, chest: { lv: 1, rarity: 'uncommon' }, boots: { lv: 1, rarity: 'common' } },
+        weaponRarity: 'common',
+        armor: { helm: { lv: 1, rarity: 'common' }, chest: { lv: 1, rarity: 'common' }, boots: { lv: 1, rarity: 'common' } },
         perks: {},
-        res: { wood: 40, stone: 35, ore: 30, herb: 15, fish: 10 },
+        res: { wood: 10, stone: 10, ore: 5, herb: 5, fish: 3 },
         quests: [
           { id: 'q1', text: 'Poraz 4 banditov', goal: 4, prog: 0, reward: 2500, xp: 80, claimed: false },
           { id: 'q2', text: 'Vyhraj 1 hru Blackjacku', goal: 1, prog: 0, reward: 3000, xp: 70, claimed: false },
@@ -545,7 +540,7 @@
     }
 
     // =========================================================================
-    // 3D SVG ICONS FOR ALBION SLOTS
+    // SVG ICONS FOR ALBION SLOTS
     // =========================================================================
     function getItemSvg(key) {
       var icons = {
@@ -577,28 +572,48 @@
     }
 
     // =========================================================================
-    // THREE.JS CHARACTER BUILDER (USED IN BOTH GAME & CREATOR PREVIEW)
+    // PROCEDURAL TEXTURES
+    // =========================================================================
+    function makeNoiseTexture(baseHex, speckLight, speckDark, repeat) {
+      var cv = document.createElement('canvas');
+      cv.width = 128; cv.height = 128;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 128, 128);
+      for (var i = 0; i < 420; i++) {
+        ctx.fillStyle = (i % 2 === 0) ? speckLight : speckDark;
+        ctx.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 4, 2 + Math.random() * 4);
+      }
+      var tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat || 8, repeat || 8);
+      return tex;
+    }
+
+    // =========================================================================
+    // THREE.JS CHARACTER BUILDER
     // =========================================================================
     function buildHairMesh(styleIdx, colorHex) {
       var g = new THREE.Group();
       var mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 });
-      if (styleIdx === 0) { // Short classic
+      if (styleIdx === 0) {
         var top = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.68), mat);
         top.position.set(0, 0.34, -0.02); g.add(top);
-      } else if (styleIdx === 1) { // Spiky
+      } else if (styleIdx === 1) {
         for (var i = -1; i <= 1; i++) {
           var sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 5), mat);
           sp.position.set(i * 0.2, 0.44, 0); g.add(sp);
         }
-      } else if (styleIdx === 2) { // Long back
+      } else if (styleIdx === 2) {
         var cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.2, 0.7), mat);
         cap.position.set(0, 0.34, -0.03); g.add(cap);
         var back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.2), mat);
         back.position.set(0, 0.0, -0.32); g.add(back);
-      } else if (styleIdx === 3) { // Mohawk
+      } else if (styleIdx === 3) {
         var mk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.72), mat);
         mk.position.set(0, 0.42, -0.02); g.add(mk);
-      } else { // Ponytail
+      } else {
         var cap2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.68), mat);
         cap2.position.set(0, 0.34, -0.02); g.add(cap2);
         var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.06, 0.56, 6), mat);
@@ -612,7 +627,7 @@
       var body = new THREE.Group();
       root.add(body);
 
-      var torsoMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5, metalness: 0.25 });
+      var torsoMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45, metalness: 0.25 });
       var legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
       var skinMat = new THREE.MeshStandardMaterial({ color: 0xecc09f, roughness: 0.6 });
       var eyeMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1e40af, emissiveIntensity: 0.25 });
@@ -656,7 +671,14 @@
       weaponHolder.position.set(0, -0.58, 0.18);
       armRGroup.add(weaponHolder);
 
-      root.userData = { body: body, torso: torso, torsoMat: torsoMat, skinMat: skinMat, eyeMat: eyeMat, hairHolder: hairHolder, armL: armL, armRGroup: armRGroup, legL: legL, legR: legR, weaponHolder: weaponHolder, withWeapon: !!withWeapon };
+      // Contact shadow
+      var sh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.75, 16),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })
+      );
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; root.add(sh);
+
+      root.userData = { body: body, torso: torso, torsoMat: torsoMat, skinMat: skinMat, eyeMat: eyeMat, hairHolder: hairHolder, armL: armL, armRGroup: armRGroup, legL: legL, legR: legR, cape: cape, weaponHolder: weaponHolder, withWeapon: !!withWeapon };
       return root;
     }
 
@@ -678,7 +700,7 @@
     function attachWeaponMesh(holder, wKey) {
       while (holder.children.length > 0) holder.remove(holder.children[0]);
       var w = WEAPONS[wKey] || WEAPONS.sword;
-      var mat = new THREE.MeshStandardMaterial({ color: w.color, metalness: 0.65, roughness: 0.25, emissive: w.color, emissiveIntensity: 0.15 });
+      var mat = new THREE.MeshStandardMaterial({ color: w.color, metalness: 0.65, roughness: 0.25, emissive: w.color, emissiveIntensity: 0.18 });
       var grip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x78350f }));
       grip.rotation.x = Math.PI / 2; holder.add(grip);
       var blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, wKey === 'spear' ? 2.2 : 1.35), mat);
@@ -687,12 +709,14 @@
     }
 
     // =========================================================================
-    // THREE.JS OPEN WORLD (3x3 ALBION-STYLE LOW-POLY)
+    // THREE.JS OPEN WORLD, AI, ANIMALS, SKILLSHOTS
     // =========================================================================
     var scene, camera, renderer, playerRig, playerPos = new THREE.Vector3(0, 0, 0);
-    var enemies = [], vfxList = [], worldProps = [];
+    var enemies = [], animals = [], vfxList = [], projectiles = [], resourceNodes = [];
     var joyVec = { x: 0, y: 0 }, keysDown = {};
-    var lastTime = 0, walkPhase = 0, atkCooldown = 0, dashCooldown = 0, atkSwing = 0;
+    var lastTime = 0, walkPhase = 0, atkCooldown = 0, dashCooldown = 0, atkSwing = 0, screenShake = 0, idleTime = 0;
+    var aimingSkill = null, aimIndicator = null, aimAngle = 0;
+    var mouseNdc = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     var creatorScene, creatorCamera, creatorRenderer, creatorRig;
 
     function init3D() {
@@ -700,7 +724,7 @@
       if (!canvas || typeof THREE === 'undefined') return;
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8bb6d6);
-      scene.fog = new THREE.FogExp2(0x9bc0db, 0.0085);
+      scene.fog = new THREE.FogExp2(0x9bc0db, 0.008);
 
       camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 280);
       camera.position.set(0, 15, 16);
@@ -710,10 +734,11 @@
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
 
-      var hemi = new THREE.HemisphereLight(0xdff0ff, 0x3b4d36, 0.95);
-      scene.add(hemi);
-      var sun = new THREE.DirectionalLight(0xfff4d6, 1.15);
+      scene.add(new THREE.HemisphereLight(0xdff0ff, 0x3b4d36, 0.95));
+      var sun = new THREE.DirectionalLight(0xfff4d6, 1.2);
       sun.position.set(45, 75, 40);
       sun.castShadow = true;
       sun.shadow.mapSize.width = 1024;
@@ -723,12 +748,14 @@
       scene.add(sun);
 
       buildWorld();
+      buildAimIndicator();
 
       playerRig = createCustomCharacterRig(true);
       applyAppearanceToRig(playerRig, state.appearance);
       scene.add(playerRig);
 
       spawnEnemiesForWorld();
+      spawnAnimals();
 
       window.addEventListener('resize', function () {
         if (!camera || !renderer) return;
@@ -738,29 +765,45 @@
       });
     }
 
+    function buildAimIndicator() {
+      var group = new THREE.Group();
+      var arrow = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.1, 6.2),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      arrow.rotation.x = -Math.PI / 2;
+      arrow.position.set(0, 0.14, 3.1);
+      var ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.9, 1.2, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.15, 5.8);
+      group.add(arrow, ring);
+      group.visible = false;
+      scene.add(group);
+      aimIndicator = { group: group, arrow: arrow, ring: ring };
+    }
+
     function buildWorld() {
-      // 9 interconnected biome tiles (120x120 each -> 360x360 total)
       ZONES.forEach(function (z) {
-        var tile = new THREE.Mesh(
-          new THREE.PlaneGeometry(120, 120),
-          new THREE.MeshStandardMaterial({ color: z.ground, roughness: 0.95 })
-        );
+        var gTex = makeNoiseTexture(z.ground, 'rgba(255,255,255,0.06)', 'rgba(0,0,0,0.08)', 10);
+        var rTex = makeNoiseTexture(z.road, 'rgba(255,255,255,0.08)', 'rgba(0,0,0,0.1)', 8);
+        var tile = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.95 }));
         tile.rotation.x = -Math.PI / 2;
         tile.position.set(z.gx * 120, 0, z.gz * 120);
         tile.receiveShadow = true;
         scene.add(tile);
 
-        // Roads
-        var roadMat = new THREE.MeshStandardMaterial({ color: z.road, roughness: 0.92 });
+        var roadMat = new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.92 });
         var rH = new THREE.Mesh(new THREE.PlaneGeometry(120, 6.2), roadMat);
         rH.rotation.x = -Math.PI / 2; rH.position.set(z.gx * 120, 0.02, z.gz * 120); rH.receiveShadow = true;
         var rV = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 120), roadMat);
         rV.rotation.x = -Math.PI / 2; rV.position.set(z.gx * 120, 0.02, z.gz * 120); rV.receiveShadow = true;
         scene.add(rH, rV);
 
-        // Trees & rocks around each zone
-        for (var i = 0; i < 16; i++) {
-          var ang = (i / 16) * Math.PI * 2;
+        for (var i = 0; i < 14; i++) {
+          var ang = (i / 14) * Math.PI * 2;
           var rad = 14 + (i % 4) * 11;
           var px = z.gx * 120 + Math.cos(ang) * rad;
           var pz = z.gz * 120 + Math.sin(ang) * rad;
@@ -777,12 +820,21 @@
             tr.add(trunk, crown);
             tr.position.set(px, 0, pz);
             scene.add(tr);
-            worldProps.push(tr);
           }
         }
+
+        // Harvestable ore crystal
+        var ore = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.75, 0),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.25 })
+        );
+        ore.position.set(z.gx * 120 + 9, 0.8, z.gz * 120 - 8);
+        ore.castShadow = true;
+        scene.add(ore);
+        resourceNodes.push({ mesh: ore, type: 'ore', respawn: 0 });
       });
 
-      // Extraction Gate near origin
+      // Extraction Gate
       var gate = new THREE.Group();
       var stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
       var p1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.6, 1.1), stoneMat); p1.position.set(-2.1, 2.3, 0); p1.castShadow = true;
@@ -802,7 +854,7 @@
       fLight.position.set(6, 1.6, 4);
       scene.add(fLight);
 
-      // Pond & wooden fishing pier
+      // Pond & wooden pier
       var pond = new THREE.Mesh(new THREE.CircleGeometry(6.5, 18), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.35 }));
       pond.rotation.x = -Math.PI / 2; pond.position.set(-14, 0.04, 8);
       scene.add(pond);
@@ -820,7 +872,8 @@
           var ez = z.gz * 120 + Math.sin(ang) * dist;
           if (Math.hypot(ex, ez) < 9) ex += 12;
           var g = new THREE.Group();
-          var body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.52), new THREE.MeshStandardMaterial({ color: z.enemyCol, roughness: 0.6 }));
+          var bodyMat = new THREE.MeshStandardMaterial({ color: z.enemyCol, roughness: 0.6 });
+          var body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.52), bodyMat);
           body.position.y = 1.05; body.castShadow = true;
           var head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
           head.position.y = 1.85; head.castShadow = true;
@@ -834,7 +887,35 @@
           g.position.set(ex, 0, ez);
           scene.add(g);
           var maxHp = z.danger === 'red' ? 140 : (z.danger === 'yellow' ? 95 : 65);
-          enemies.push({ mesh: g, hpFg: hpFg, hp: maxHp, maxHp: maxHp, zone: z, homeX: ex, homeZ: ez, atkCd: 0, respawn: 0 });
+          enemies.push({
+            mesh: g, body: body, bodyMat: bodyMat, baseColor: z.enemyCol, hpFg: hpFg,
+            hp: maxHp, maxHp: maxHp, zone: z, homeX: ex, homeZ: ez,
+            patrolX: ex, patrolZ: ez, waitTimer: 0, state: 'patrol', flashTimer: 0, atkCd: 0, respawn: 0
+          });
+        }
+      });
+    }
+
+    function spawnAnimals() {
+      var types = [
+        { name: 'Jeleň', color: 0x92400e, passive: true, speed: 5.5 },
+        { name: 'Vlk', color: 0x64748b, passive: false, speed: 4.8 },
+        { name: 'Diviak', color: 0x451a03, passive: false, speed: 4.0 }
+      ];
+      ZONES.forEach(function (z) {
+        for (var i = 0; i < 2; i++) {
+          var t = types[Math.floor(Math.random() * types.length)];
+          var ax = z.gx * 120 + (Math.random() - 0.5) * 44;
+          var az = z.gz * 120 + (Math.random() - 0.5) * 44;
+          var g = new THREE.Group();
+          var b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 1.15), new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.8 }));
+          b.position.y = 0.65; b.castShadow = true;
+          var h = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.5), new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.8 }));
+          h.position.set(0, 0.92, 0.62); h.castShadow = true;
+          g.add(b, h);
+          g.position.set(ax, 0, az);
+          scene.add(g);
+          animals.push({ mesh: g, homeX: ax, homeZ: az, tx: ax, tz: az, wait: 1 + Math.random() * 2, passive: t.passive, speed: t.speed, phase: Math.random() * 6 });
         }
       });
     }
@@ -865,33 +946,102 @@
       setTimeout(function () { el.remove(); }, 860);
     }
 
+    function damageEnemy(e, dmg, isCrit, knockX, knockZ) {
+      e.hp -= dmg;
+      e.flashTimer = 0.12;
+      e.bodyMat.emissive.setHex(0xffffff);
+      e.bodyMat.emissiveIntensity = 0.85;
+      if (knockX || knockZ) {
+        e.mesh.position.x += knockX * 0.65;
+        e.mesh.position.z += knockZ * 0.65;
+      }
+      floatText(new THREE.Vector3(e.mesh.position.x, 2.7, e.mesh.position.z), (isCrit ? 'CRIT ' : '-') + dmg, isCrit ? '#f472b6' : '#fde68a');
+      if (e.hp <= 0) {
+        e.respawn = 6.5;
+        e.mesh.visible = false;
+        var goldDrop = e.zone.danger === 'red' ? 350 : (e.zone.danger === 'yellow' ? 180 : 90);
+        state.silver += goldDrop;
+        gainXp(e.zone.danger === 'red' ? 55 : (e.zone.danger === 'yellow' ? 35 : 22));
+        addQuestProg('q1', 1);
+      } else {
+        e.hpFg.scale.x = Math.max(0.01, e.hp / e.maxHp);
+      }
+    }
+
     function performAttack(mult, radius, vfxColor) {
       var st = getStats();
       atkSwing = 0.25;
+      if (mult > 1.2) screenShake = Math.max(screenShake, 0.28);
       spawnRingVfx(playerPos.x, playerPos.z, vfxColor || (WEAPONS[state.weapon] || WEAPONS.sword).color, radius || st.range);
-      var hit = 0;
-      enemies.forEach(function (e) {
-        if (e.respawn > 0) return;
-        var d = Math.hypot(e.mesh.position.x - playerPos.x, e.mesh.position.z - playerPos.z);
-        if (d <= (radius || st.range) + 1.0) {
-          var dmg = Math.round(st.dmg * (mult || 1.0) * (0.9 + Math.random() * 0.2));
-          e.hp -= dmg;
-          hit++;
-          floatText(new THREE.Vector3(e.mesh.position.x, 2.7, e.mesh.position.z), '-' + dmg, mult > 1.2 ? '#f472b6' : '#fde68a');
-          if (e.hp <= 0) {
-            e.respawn = 6.5;
-            e.mesh.visible = false;
-            var goldDrop = e.zone.danger === 'red' ? 350 : (e.zone.danger === 'yellow' ? 180 : 90);
-            state.silver += goldDrop;
-            gainXp(e.zone.danger === 'red' ? 55 : (e.zone.danger === 'yellow' ? 35 : 22));
-            addQuestProg('q1', 1);
-          } else {
-            e.hpFg.scale.x = Math.max(0.01, e.hp / e.maxHp);
-          }
+
+      // Harvest nearby resource nodes
+      resourceNodes.forEach(function (n) {
+        if (n.respawn > 0) return;
+        if (Math.hypot(n.mesh.position.x - playerPos.x, n.mesh.position.z - playerPos.z) < 3.6) {
+          n.respawn = 12; n.mesh.visible = false;
+          state.res.ore += 3; gainXp(15);
+          floatText(new THREE.Vector3(n.mesh.position.x, 2.2, n.mesh.position.z), '+3 Ruda', '#7dd3fc');
         }
       });
-      if (hit === 0) {
-        // small forward pulse visual
+
+      enemies.forEach(function (e) {
+        if (e.respawn > 0) return;
+        var dx = e.mesh.position.x - playerPos.x, dz = e.mesh.position.z - playerPos.z;
+        var d = Math.hypot(dx, dz);
+        if (d <= (radius || st.range) + 1.0) {
+          var isCrit = Math.random() < (state.perks.crit1 ? 0.22 : 0.1);
+          var dmg = Math.round(st.dmg * (mult || 1.0) * (isCrit ? 1.65 : 1.0) * (0.9 + Math.random() * 0.2));
+          damageEnemy(e, dmg, isCrit, dx / Math.max(0.1, d), dz / Math.max(0.1, d));
+        }
+      });
+      updateHud();
+    }
+
+    function startAimSkill(skillKey) {
+      if (aimingSkill === skillKey) {
+        castDirectedSkill(skillKey);
+        return;
+      }
+      aimingSkill = skillKey;
+      showToast('Mieriš kúzlo ' + skillKey.toUpperCase() + ' — klikni pre zoslanie (Esc zruší)');
+    }
+
+    function castDirectedSkill(skillKey) {
+      aimingSkill = null;
+      if (aimIndicator) aimIndicator.group.visible = false;
+      var ang = aimAngle || playerRig.rotation.y;
+      var dirX = Math.sin(ang), dirZ = Math.cos(ang);
+      playerRig.rotation.y = ang;
+      var st = getStats();
+      screenShake = 0.32;
+
+      if (skillKey === 'q') {
+        var orb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), new THREE.MeshBasicMaterial({ color: 0x818cf8 }));
+        orb.position.set(playerPos.x + dirX * 1.1, 1.2, playerPos.z + dirZ * 1.1);
+        scene.add(orb);
+        projectiles.push({ mesh: orb, vx: dirX * 22, vz: dirZ * 22, life: 0.9, dmg: Math.round(st.dmg * 1.5), color: 0x818cf8 });
+      } else if (skillKey === 'e') {
+        var tx = playerPos.x + dirX * 3.8, tz = playerPos.z + dirZ * 3.8;
+        spawnRingVfx(tx, tz, 0xf43f5e, 4.8);
+        enemies.forEach(function (e) {
+          if (e.respawn > 0) return;
+          if (Math.hypot(e.mesh.position.x - tx, e.mesh.position.z - tz) < 4.8) {
+            damageEnemy(e, Math.round(st.dmg * 1.85), true, dirX, dirZ);
+          }
+        });
+      } else {
+        var rx = playerPos.x + dirX * 5.2, rz = playerPos.z + dirZ * 5.2;
+        var beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 12, 14), new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.6 }));
+        beam.position.set(rx, 6, rz);
+        scene.add(beam);
+        vfxList.push({ mesh: beam, life: 0.45, maxLife: 0.45, maxR: 1.4 });
+        spawnRingVfx(rx, rz, 0xe879f9, 5.5);
+        enemies.forEach(function (e) {
+          if (e.respawn > 0) return;
+          if (Math.hypot(e.mesh.position.x - rx, e.mesh.position.z - rz) < 5.5) {
+            damageEnemy(e, Math.round(st.dmg * 2.6), true, dirX, dirZ);
+          }
+        });
       }
       updateHud();
     }
@@ -917,14 +1067,11 @@
         }
       });
 
-      // Extraction gate
       var gx = (0 - playerPos.x) * 1.1, gz = (-14 - playerPos.z) * 1.1;
       if (Math.hypot(gx, gz) < cx - 5) {
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath(); ctx.arc(cx + gx, cy + gz, 4, 0, Math.PI * 2); ctx.fill();
       }
-
-      // Player dot
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
 
@@ -937,9 +1084,11 @@
       if (!scene || !camera || !renderer || !playerRig || !state) return;
       var dt = Math.min(0.05, (ts - (lastTime || ts)) / 1000);
       lastTime = ts;
+      idleTime += dt;
 
       if (atkCooldown > 0) atkCooldown -= dt;
       if (dashCooldown > 0) dashCooldown -= dt;
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 1.6);
 
       var mx = joyVec.x, mz = joyVec.y;
       if (keysDown.w || keysDown.arrowup) mz -= 1;
@@ -954,12 +1103,16 @@
         playerPos.x = Math.max(-175, Math.min(175, playerPos.x + mx * spd * dt));
         playerPos.z = Math.max(-175, Math.min(175, playerPos.z + mz * spd * dt));
         playerRig.rotation.y = Math.atan2(mx, mz);
-        walkPhase += dt * 11;
-        playerRig.userData.legL.rotation.x = Math.sin(walkPhase) * 0.55;
-        playerRig.userData.legR.rotation.x = -Math.sin(walkPhase) * 0.55;
+        walkPhase += dt * 12;
+        playerRig.userData.legL.rotation.x = Math.sin(walkPhase) * 0.6;
+        playerRig.userData.legR.rotation.x = -Math.sin(walkPhase) * 0.6;
+        playerRig.userData.armL.rotation.x = -Math.sin(walkPhase) * 0.45;
+        playerRig.userData.cape.rotation.x = 0.32 + Math.sin(walkPhase * 1.4) * 0.08;
       } else {
         playerRig.userData.legL.rotation.x *= 0.85;
         playerRig.userData.legR.rotation.x *= 0.85;
+        playerRig.userData.armL.rotation.x *= 0.85;
+        playerRig.userData.cape.rotation.x = 0.14 + Math.sin(idleTime * 2) * 0.04;
       }
 
       if (atkSwing > 0) {
@@ -970,45 +1123,140 @@
       }
 
       playerRig.position.copy(playerPos);
-      camera.position.lerp(new THREE.Vector3(playerPos.x, 14.5, playerPos.z + 15.5), 0.12);
+      var sx = (Math.random() - 0.5) * screenShake, sy = (Math.random() - 0.5) * screenShake;
+      camera.position.lerp(new THREE.Vector3(playerPos.x + sx, 14.5 + sy, playerPos.z + 15.5), 0.12);
       camera.lookAt(playerPos.x, 1.0, playerPos.z);
 
-      // Update enemies
+      // Update skillshot aim indicator
+      if (aimingSkill && aimIndicator) {
+        aimIndicator.group.visible = true;
+        aimIndicator.group.position.set(playerPos.x, 0.05, playerPos.z);
+        raycaster.setFromCamera(mouseNdc, camera);
+        var hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+          aimAngle = Math.atan2(hitPt.x - playerPos.x, hitPt.z - playerPos.z);
+          aimIndicator.group.rotation.y = aimAngle;
+        }
+      }
+
+      // Resource respawn
+      resourceNodes.forEach(function (n) {
+        n.mesh.rotation.y += dt * 0.8;
+        if (n.respawn > 0) {
+          n.respawn -= dt;
+          if (n.respawn <= 0) n.mesh.visible = true;
+        }
+      });
+
+      // Albion-style Enemy AI (patrol -> aggro -> leash)
       enemies.forEach(function (e) {
         if (e.respawn > 0) {
           e.respawn -= dt;
           if (e.respawn <= 0) {
-            e.hp = e.maxHp;
-            e.hpFg.scale.x = 1;
+            e.hp = e.maxHp; e.hpFg.scale.x = 1;
             e.mesh.position.set(e.homeX, 0, e.homeZ);
-            e.mesh.visible = true;
+            e.mesh.visible = true; e.state = 'patrol';
           }
           return;
+        }
+        if (e.flashTimer > 0) {
+          e.flashTimer -= dt;
+          if (e.flashTimer <= 0) { e.bodyMat.emissive.setHex(0x000000); e.bodyMat.emissiveIntensity = 0; }
         }
         e.hpFg.lookAt(camera.position);
         var dx = playerPos.x - e.mesh.position.x, dz = playerPos.z - e.mesh.position.z;
         var dist = Math.hypot(dx, dz);
-        if (dist < 14 && dist > 2.2) {
-          e.mesh.position.x += (dx / dist) * 4.2 * dt;
-          e.mesh.position.z += (dz / dist) * 4.2 * dt;
-          e.mesh.rotation.y = Math.atan2(dx, dz);
-        } else if (dist <= 2.2 && e.atkCd <= 0 && activeTab === 'map') {
-          e.atkCd = 1.3;
-          var st = getStats();
-          var raw = e.zone.danger === 'red' ? 18 : (e.zone.danger === 'yellow' ? 12 : 7);
-          var taken = Math.max(2, Math.round(raw * (100 / (100 + st.def))));
-          state.hp = Math.max(0, state.hp - taken);
-          if (state.hp <= 0) {
-            state.hp = st.maxHp;
-            playerPos.set(0, 0, 0);
-            showToast('Padol si! Návrat do Zeleného Údolia.');
+        var homeDist = Math.hypot(e.mesh.position.x - e.homeX, e.mesh.position.z - e.homeZ);
+
+        if (e.state === 'patrol') {
+          if (dist < 11) e.state = 'chase';
+          else {
+            if (e.waitTimer > 0) e.waitTimer -= dt;
+            else {
+              var pdx = e.patrolX - e.mesh.position.x, pdz = e.patrolZ - e.mesh.position.z;
+              var pdist = Math.hypot(pdx, pdz);
+              if (pdist < 0.8) {
+                e.waitTimer = 1.5 + Math.random() * 2;
+                e.patrolX = e.homeX + (Math.random() - 0.5) * 10;
+                e.patrolZ = e.homeZ + (Math.random() - 0.5) * 10;
+              } else {
+                e.mesh.position.x += (pdx / pdist) * 2.1 * dt;
+                e.mesh.position.z += (pdz / pdist) * 2.1 * dt;
+                e.mesh.rotation.y = Math.atan2(pdx, pdz);
+              }
+            }
           }
-          updateHud();
+        } else if (e.state === 'chase') {
+          if (homeDist > 26 || dist > 22) e.state = 'return';
+          else if (dist > 2.2) {
+            e.mesh.position.x += (dx / dist) * 4.5 * dt;
+            e.mesh.position.z += (dz / dist) * 4.5 * dt;
+            e.mesh.rotation.y = Math.atan2(dx, dz);
+          } else if (e.atkCd <= 0 && activeTab === 'map') {
+            e.atkCd = 1.3;
+            var st = getStats();
+            var raw = e.zone.danger === 'red' ? 18 : (e.zone.danger === 'yellow' ? 12 : 7);
+            var taken = Math.max(2, Math.round(raw * (100 / (100 + st.def))));
+            state.hp = Math.max(0, state.hp - taken);
+            if (state.hp <= 0) {
+              state.hp = st.maxHp; playerPos.set(0, 0, 0);
+              showToast('Padol si! Návrat do Zeleného Údolia.');
+            }
+            updateHud();
+          }
+        } else {
+          var rx = e.homeX - e.mesh.position.x, rz = e.homeZ - e.mesh.position.z;
+          var rdist = Math.hypot(rx, rz);
+          if (rdist < 1.0) { e.hp = e.maxHp; e.hpFg.scale.x = 1; e.state = 'patrol'; }
+          else {
+            e.mesh.position.x += (rx / rdist) * 6.0 * dt;
+            e.mesh.position.z += (rz / rdist) * 6.0 * dt;
+            e.mesh.rotation.y = Math.atan2(rx, rz);
+          }
         }
         if (e.atkCd > 0) e.atkCd -= dt;
       });
 
-      // Update VFX
+      // Animals wandering
+      animals.forEach(function (a) {
+        a.phase += dt * 4;
+        var dx = a.tx - a.mesh.position.x, dz = a.tz - a.mesh.position.z;
+        var dist = Math.hypot(dx, dz);
+        if (a.wait > 0) a.wait -= dt;
+        else if (dist < 0.8) {
+          a.wait = 2 + Math.random() * 2.5;
+          a.tx = a.homeX + (Math.random() - 0.5) * 14;
+          a.tz = a.homeZ + (Math.random() - 0.5) * 14;
+        } else {
+          a.mesh.position.x += (dx / dist) * (a.speed * 0.45) * dt;
+          a.mesh.position.z += (dz / dist) * (a.speed * 0.45) * dt;
+          a.mesh.rotation.y = Math.atan2(dx, dz);
+          a.mesh.position.y = Math.abs(Math.sin(a.phase)) * 0.08;
+        }
+      });
+
+      // Projectiles
+      for (var p = projectiles.length - 1; p >= 0; p--) {
+        var pr = projectiles[p];
+        pr.life -= dt;
+        pr.mesh.position.x += pr.vx * dt;
+        pr.mesh.position.z += pr.vz * dt;
+        var hit = false;
+        enemies.forEach(function (e) {
+          if (e.respawn > 0 || hit) return;
+          if (Math.hypot(e.mesh.position.x - pr.mesh.position.x, e.mesh.position.z - pr.mesh.position.z) < 1.5) {
+            damageEnemy(e, pr.dmg, false, 0, 0);
+            spawnRingVfx(pr.mesh.position.x, pr.mesh.position.z, pr.color, 2.2);
+            hit = true;
+          }
+        });
+        if (hit || pr.life <= 0) {
+          scene.remove(pr.mesh);
+          projectiles.splice(p, 1);
+        }
+      }
+
+      // VFX
       for (var i = vfxList.length - 1; i >= 0; i--) {
         var v = vfxList[i];
         v.life -= dt;
@@ -1016,10 +1264,7 @@
         var sc = 1 + t * v.maxR;
         v.mesh.scale.set(sc, sc, 1);
         v.mesh.material.opacity = Math.max(0, (1 - t) * 0.9);
-        if (v.life <= 0) {
-          scene.remove(v.mesh);
-          vfxList.splice(i, 1);
-        }
+        if (v.life <= 0) { scene.remove(v.mesh); vfxList.splice(i, 1); }
       }
 
       updateRadar();
@@ -1039,6 +1284,11 @@
       setTxt('hdr-ip', st.ip);
       setTxt('hdr-zone', getCurrentZone().name);
       setTxt('hdr-player-name', (state.appearance && state.appearance.name) || 'Hrdina');
+      var cheatBtn = document.getElementById('btn-cheat');
+      if (cheatBtn) {
+        if (isAdminUser(currentUser)) cheatBtn.classList.remove('hidden-view');
+        else cheatBtn.classList.add('hidden-view');
+      }
       setTxt('hud-hp-text', Math.round(state.hp) + ' / ' + st.maxHp);
       var hpBar = document.getElementById('hud-hp-bar');
       if (hpBar) hpBar.style.width = Math.max(0, Math.min(100, (state.hp / st.maxHp) * 100)) + '%';
@@ -1058,12 +1308,6 @@
       setTxt('hud-q-title', '📜 Denné ' + done + '/5');
       setTxt('hud-q-prog', activeQ.prog + '/' + activeQ.goal);
       setTxt('hud-q-desc', activeQ.text);
-
-      var cheatBtn = document.getElementById('btn-cheat');
-      if (cheatBtn) {
-        if (isAdminUser(currentUser)) cheatBtn.classList.remove('hidden-view');
-        else cheatBtn.classList.add('hidden-view');
-      }
     }
 
     function openItemDetail(type, key, lv, rarityKey) {
@@ -1078,48 +1322,25 @@
         var dps = (dmg / w.cd).toFixed(1);
         var ip = Math.round(100 + lv * 22 * r.mult);
         var price = Math.round(w.price * lv * r.mult);
-        html =
-          '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
-            '<div class="flex-1 min-w-0">' +
-              '<div class="text-base font-black text-white">' + w.name + '</div>' +
-              '<div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + ' • IP ' + ip + '</div>' +
-              '<div class="text-xs text-amber-300 font-bold mt-0.5">Trh: ~' + fmtNum(price) + ' 🪙</div>' +
-            '</div>' +
-            '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>' +
-          '</div>' +
+        html = '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
+          '<div class="flex-1 min-w-0"><div class="text-base font-black text-white">' + w.name + '</div><div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + ' • IP ' + ip + '</div><div class="text-xs text-amber-300 font-bold mt-0.5">Trh: ~' + fmtNum(price) + ' 🪙</div></div>' +
+          '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button></div>' +
           '<div class="grid grid-cols-2 gap-2 mt-4 text-xs">' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Damage</div><div class="text-base font-black text-rose-400">' + dmg + '</div></div>' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">DPS</div><div class="text-base font-black text-amber-300">' + dps + '</div></div>' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Cooldown</div><div class="text-sm font-black text-sky-300">' + w.cd.toFixed(2) + 's</div></div>' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Dosah</div><div class="text-sm font-black text-emerald-300">' + w.range + 'm</div></div>' +
-          '</div>' +
-          '<div class="mt-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/50 text-xs space-y-1.5">' +
-            '<div class="font-extrabold text-indigo-300">Kúzla zbrane</div>' +
-            '<div><span class="font-black text-indigo-400">Q — ' + w.q + ':</span> ' + Math.round(dmg * 1.45) + ' DMG</div>' +
-            '<div><span class="font-black text-rose-400">E — ' + w.e + ':</span> ' + Math.round(dmg * 1.85) + ' AoE DMG</div>' +
-            '<div><span class="font-black text-fuchsia-400">R — ' + w.r + ':</span> ' + Math.round(dmg * 2.6) + ' Ult DMG</div>' +
           '</div>';
       } else {
         var a = ARMOR_SLOTS[key] || ARMOR_SLOTS.chest;
         var hp = Math.round(a.hp * (1 + (lv - 1) * 0.25) * r.mult);
         var def = Math.round(a.def * (1 + (lv - 1) * 0.25) * r.mult);
-        var red = Math.round((def / (def + 100)) * 100);
-        var ipA = Math.round(95 + lv * 20 * r.mult);
-        var priceA = Math.round(a.price * lv * r.mult);
-        html =
-          '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
-            '<div class="flex-1 min-w-0">' +
-              '<div class="text-base font-black text-white">' + a.name + '</div>' +
-              '<div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + ' • IP ' + ipA + '</div>' +
-              '<div class="text-xs text-amber-300 font-bold mt-0.5">Trh: ~' + fmtNum(priceA) + ' 🪙</div>' +
-            '</div>' +
-            '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>' +
-          '</div>' +
+        html = '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
+          '<div class="flex-1 min-w-0"><div class="text-base font-black text-white">' + a.name + '</div><div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + '</div></div>' +
+          '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button></div>' +
           '<div class="grid grid-cols-2 gap-2 mt-4 text-xs">' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Bonus HP</div><div class="text-base font-black text-emerald-400">+' + hp + '</div></div>' +
             '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Obrana</div><div class="text-base font-black text-sky-300">+' + def + '</div></div>' +
-            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 col-span-2"><div class="text-slate-400">Redukcia poškodenia</div><div class="text-sm font-black text-amber-300">Pohltí približne ' + red + '% damage</div></div>' +
-            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 col-span-2"><div class="text-slate-400">Pasívny bonus</div><div class="text-sm font-bold text-indigo-300">' + a.bonus + '</div></div>' +
           '</div>';
       }
       card.innerHTML = html;
@@ -1132,17 +1353,10 @@
       var nav = document.getElementById('bottom-nav');
       if (!nav) return;
       nav.innerHTML = NAV_TABS.map(function (t) {
-        return '<button data-tab="' + t.id + '" class="nav-btn ' + (activeTab === t.id ? 'active' : '') + '">' +
-          '<span class="text-lg leading-none">' + t.icon + '</span>' +
-          '<span class="mt-0.5">' + t.label + '</span>' +
-        '</button>';
+        return '<button data-tab="' + t.id + '" class="nav-btn ' + (activeTab === t.id ? 'active' : '') + '"><span class="text-lg leading-none">' + t.icon + '</span><span class="mt-0.5">' + t.label + '</span></button>';
       }).join('');
       nav.querySelectorAll('button').forEach(function (btn) {
-        btn.onclick = function () {
-          activeTab = btn.getAttribute('data-tab');
-          renderNav();
-          renderActiveTab();
-        };
+        btn.onclick = function () { activeTab = btn.getAttribute('data-tab'); renderNav(); renderActiveTab(); };
       });
     }
 
@@ -1151,15 +1365,9 @@
       var hud = document.getElementById('hud');
       var ctrl = document.getElementById('controls');
       if (activeTab === 'map') {
-        panel.classList.add('hidden-view');
-        hud.classList.remove('hidden-view');
-        ctrl.classList.remove('hidden-view');
-        return;
+        panel.classList.add('hidden-view'); hud.classList.remove('hidden-view'); ctrl.classList.remove('hidden-view'); return;
       }
-      panel.classList.remove('hidden-view');
-      hud.classList.add('hidden-view');
-      ctrl.classList.add('hidden-view');
-
+      panel.classList.remove('hidden-view'); hud.classList.add('hidden-view'); ctrl.classList.add('hidden-view');
       if (activeTab === 'gear') renderGear(panel);
       else if (activeTab === 'craft') renderCraft(panel);
       else if (activeTab === 'market') renderMarket(panel);
@@ -1170,47 +1378,27 @@
       else if (activeTab === 'chests') renderChests(panel);
     }
 
+    function wireInspectClicks(root) {
+      root.querySelectorAll('[data-inspect]').forEach(function (el) {
+        el.onclick = function () {
+          var p = el.getAttribute('data-inspect').split(':');
+          openItemDetail(p[0], p[1], Number(p[2]) || 1, p[3] || 'common');
+        };
+      });
+    }
+
     function renderGear(panel) {
       var st = getStats();
-      var w = WEAPONS[state.weapon];
-      var html = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-sm font-black text-amber-300">Výbava • ' + state.appearance.name + ' (Lv ' + state.lv + ')</div>' +
-          '<div class="text-xs text-slate-300 mt-0.5">HP ' + st.maxHp + ' • DMG ' + st.dmg + ' • Obrana ' + st.def + ' • IP ' + st.ip + '</div>' +
-        '</div>' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-xs font-extrabold text-slate-400 mb-2">Aktuálna zbraň (klikni na obrázok pre detail)</div>' +
-          '<div class="flex items-center gap-3">' +
-            renderAlbionSlot(state.weapon, 'Lv' + state.weaponLv, state.weaponRarity, 58, 'data-inspect="weapon:' + state.weapon + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
-            '<div class="flex-1"><div class="font-bold text-sm">' + w.name + '</div><div class="text-xs text-slate-400">Klikni na slot pre DPS & kúzla</div></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-xs font-extrabold text-slate-400 mb-2">Zmeniť zbraň</div>' +
-          '<div class="grid grid-cols-2 gap-2">' +
-            Object.keys(WEAPONS).map(function (k) {
-              var active = state.weapon === k;
-              return '<div class="p-2 rounded-xl bg-slate-900/90 border ' + (active ? 'border-amber-400' : 'border-slate-700/60') + ' flex items-center gap-2">' +
-                renderAlbionSlot(k, '', active ? state.weaponRarity : 'common', 44, 'data-inspect="weapon:' + k + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
-                '<div class="min-w-0 flex-1"><div class="text-xs font-bold truncate">' + WEAPONS[k].name + '</div>' +
-                '<button data-equip-w="' + k + '" class="mt-1 px-2 py-0.5 rounded bg-indigo-600 text-[10px] font-bold">' + (active ? 'Nasadené' : 'Nasadiť') + '</button></div></div>';
-            }).join('') +
-          '</div>' +
-        '</div>' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-xs font-extrabold text-slate-400 mb-2">Brnenie (klikni na slot pre detail)</div>' +
-          '<div class="grid grid-cols-3 gap-2">' +
-            Object.keys(ARMOR_SLOTS).map(function (k) {
-              var a = state.armor[k];
-              return '<div class="p-2 rounded-xl bg-slate-900/85 border border-slate-700/60 flex flex-col items-center text-center">' +
-                renderAlbionSlot(k, 'Lv' + a.lv, a.rarity, 50, 'data-inspect="armor:' + k + ':' + a.lv + ':' + a.rarity + '"') +
-                '<div class="text-[11px] font-bold mt-1">' + ARMOR_SLOTS[k].name + '</div>' +
-              '</div>';
-            }).join('') +
-          '</div>' +
-        '</div>' +
-      '</div>';
-      panel.innerHTML = html;
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3"><div class="text-sm font-black text-amber-300">Výbava • ' + state.appearance.name + ' (Lv ' + state.lv + ')</div><div class="text-xs text-slate-300 mt-0.5">HP ' + st.maxHp + ' • DMG ' + st.dmg + ' • Obrana ' + st.def + ' • IP ' + st.ip + '</div></div>' +
+        '<div class="glass rounded-2xl p-3"><div class="grid grid-cols-2 gap-2">' +
+          Object.keys(WEAPONS).map(function (k) {
+            var active = state.weapon === k;
+            return '<div class="p-2 rounded-xl bg-slate-900/90 border ' + (active ? 'border-amber-400' : 'border-slate-700/60') + ' flex items-center gap-2">' +
+              renderAlbionSlot(k, '', active ? state.weaponRarity : 'common', 44, 'data-inspect="weapon:' + k + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
+              '<div class="min-w-0 flex-1"><div class="text-xs font-bold truncate">' + WEAPONS[k].name + '</div><button data-equip-w="' + k + '" class="mt-1 px-2 py-0.5 rounded bg-indigo-600 text-[10px] font-bold">' + (active ? 'Nasadené' : 'Nasadiť') + '</button></div></div>';
+          }).join('') +
+        '</div></div></div>';
       wireInspectClicks(panel);
       panel.querySelectorAll('[data-equip-w]').forEach(function (b) {
         b.onclick = function () {
@@ -1223,185 +1411,78 @@
 
     function renderCraft(panel) {
       panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-sm font-black text-amber-300">Kováčňa &amp; Craft (Albion štýl)</div>' +
-          '<div class="flex items-center gap-2 mt-2 flex-wrap">' +
-            renderAlbionSlot('wood', state.res.wood, 'common', 44) +
-            renderAlbionSlot('stone', state.res.stone, 'common', 44) +
-            renderAlbionSlot('ore', state.res.ore, 'rare', 44) +
-            renderAlbionSlot('herb', state.res.herb, 'uncommon', 44) +
-            renderAlbionSlot('fish', state.res.fish, 'uncommon', 44) +
-          '</div>' +
-        '</div>' +
+        '<div class="glass rounded-2xl p-3"><div class="text-sm font-black text-amber-300">Kováčňa &amp; Craft</div><div class="flex items-center gap-2 mt-2 flex-wrap">' +
+          renderAlbionSlot('wood', state.res.wood, 'common', 44) + renderAlbionSlot('stone', state.res.stone, 'common', 44) +
+          renderAlbionSlot('ore', state.res.ore, 'rare', 44) + renderAlbionSlot('herb', state.res.herb, 'uncommon', 44) +
+        '</div></div>' +
         '<div class="glass rounded-2xl p-3 space-y-2">' +
-          '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/60">' +
-            '<div class="flex items-center gap-2.5">' +
-              renderAlbionSlot(state.weapon, 'Lv' + state.weaponLv, state.weaponRarity, 50, 'data-inspect="weapon:' + state.weapon + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
-              '<div><div class="text-xs font-black">Vylepšiť zbraň</div><div class="text-[11px] text-amber-300">Cena: 500 🪙</div></div>' +
-            '</div>' +
-            '<button id="btn-up-w" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">Vylepšiť</button>' +
-          '</div>' +
-          Object.keys(ARMOR_SLOTS).map(function (k) {
-            var a = state.armor[k];
-            return '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/60">' +
-              '<div class="flex items-center gap-2.5">' +
-                renderAlbionSlot(k, 'Lv' + a.lv, a.rarity, 50, 'data-inspect="armor:' + k + ':' + a.lv + ':' + a.rarity + '"') +
-                '<div><div class="text-xs font-black">' + ARMOR_SLOTS[k].name + '</div><div class="text-[11px] text-amber-300">Cena: 400 🪙</div></div>' +
-              '</div>' +
-              '<button data-up-a="' + k + '" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">Vylepšiť</button>' +
-            '</div>';
-          }).join('') +
-        '</div>' +
-      '</div>';
+          '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="flex items-center gap-2.5">' +
+            renderAlbionSlot(state.weapon, 'Lv' + state.weaponLv, state.weaponRarity, 50, 'data-inspect="weapon:' + state.weapon + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
+            '<div><div class="text-xs font-black">Vylepšiť zbraň</div><div class="text-[11px] text-amber-300">500 🪙</div></div></div>' +
+            '<button id="btn-up-w" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">Vylepšiť</button></div>' +
+        '</div></div>';
       wireInspectClicks(panel);
-      var bw = document.getElementById('btn-up-w');
-      if (bw) bw.onclick = function () {
+      document.getElementById('btn-up-w').onclick = function () {
         if (state.silver < 500) return showToast('Málo goldov!');
-        state.silver -= 500; state.weaponLv += 1;
-        gainXp(35); addQuestProg('q3', 1); showToast('Zbraň vylepšená na Lv ' + state.weaponLv + '!');
-        renderCraft(panel);
+        state.silver -= 500; state.weaponLv += 1; gainXp(35); addQuestProg('q3', 1); renderCraft(panel);
       };
-      panel.querySelectorAll('[data-up-a]').forEach(function (b) {
-        b.onclick = function () {
-          if (state.silver < 400) return showToast('Málo goldov!');
-          var k = b.getAttribute('data-up-a');
-          state.silver -= 400; state.armor[k].lv += 1;
-          gainXp(25); addQuestProg('q3', 1); showToast(ARMOR_SLOTS[k].name + ' vylepšená na Lv ' + state.armor[k].lv + '!');
-          renderCraft(panel);
-        };
-      });
     }
 
     function renderMarket(panel) {
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Trhovisko</div>' +
-        '<div class="glass rounded-2xl p-3 flex items-center justify-between">' +
-          '<div class="flex items-center gap-2.5">' + renderAlbionSlot('herb', '+3', 'uncommon', 48) +
-          '<div><div class="text-xs font-black">Liečivé elixíry (3×)</div><div class="text-[11px] text-amber-300">250 🪙</div></div></div>' +
-          '<button id="buy-pot" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">Kúpiť</button>' +
-        '</div>' +
-      '</div>';
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3"><div class="glass rounded-2xl p-3 flex items-center justify-between"><div class="flex items-center gap-2.5">' +
+        renderAlbionSlot('herb', '+3', 'uncommon', 48) + '<div><div class="text-xs font-black">Liečivé elixíry (3×)</div><div class="text-[11px] text-amber-300">250 🪙</div></div></div>' +
+        '<button id="buy-pot" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">Kúpiť</button></div></div>';
       document.getElementById('buy-pot').onclick = function () {
         if (state.silver < 250) return showToast('Málo goldov!');
-        state.silver -= 250; state.potions += 3; updateHud(); saveState(); showToast('Kúpené +3 elixíry!');
+        state.silver -= 250; state.potions += 3; updateHud(); saveState(); showToast('+3 elixíry!');
       };
     }
 
     function renderWorldMap(panel) {
       var cur = getCurrentZone();
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-3">' +
-          '<div class="text-sm font-black text-amber-300">Mapa celého sveta (Albion 3×3)</div>' +
-          '<div class="text-xs text-slate-300">Aktuálna zóna: <b>' + cur.name + '</b> • Klikni na zónu pre Fast Travel</div>' +
-        '</div>' +
-        '<div class="grid grid-cols-3 gap-2">' +
-          ZONES.map(function (z) {
-            var isCur = z.id === cur.id;
-            var bc = z.danger === 'red' ? 'border-rose-500' : (z.danger === 'yellow' ? 'border-amber-400' : 'border-emerald-400');
-            var bg = z.danger === 'red' ? 'bg-rose-950/70' : (z.danger === 'yellow' ? 'bg-amber-950/60' : 'bg-emerald-950/60');
-            return '<button data-ft="' + z.id + '" class="p-3 rounded-xl border-2 ' + bc + ' ' + bg + ' text-left relative">' +
-              '<div class="text-[10px] font-black text-slate-300">' + z.tier + (isCur ? ' • TU SI' : '') + '</div>' +
-              '<div class="text-xs font-black text-white mt-0.5 leading-tight">' + z.name + '</div>' +
-            '</button>';
-          }).join('') +
-        '</div>' +
-      '</div>';
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3"><div class="glass rounded-2xl p-3"><div class="text-sm font-black text-amber-300">Mapa sveta (Albion 3×3)</div></div>' +
+        '<div class="grid grid-cols-3 gap-2">' + ZONES.map(function (z) {
+          var bc = z.danger === 'red' ? 'border-rose-500' : (z.danger === 'yellow' ? 'border-amber-400' : 'border-emerald-400');
+          return '<button data-ft="' + z.id + '" class="p-3 rounded-xl border-2 ' + bc + ' bg-slate-900/90 text-left"><div class="text-[10px] font-black text-slate-300">' + z.tier + (z.id === cur.id ? ' • TU' : '') + '</div><div class="text-xs font-black text-white mt-0.5">' + z.name + '</div></button>';
+        }).join('') + '</div></div>';
       panel.querySelectorAll('[data-ft]').forEach(function (b) {
         b.onclick = function () {
           var z = ZONES.find(function (x) { return x.id === b.getAttribute('data-ft'); });
           if (!z) return;
-          playerPos.set(z.gx * 120, 0, z.gz * 120);
-          activeTab = 'map';
-          addQuestProg('q4', 1);
-          renderNav(); renderActiveTab(); updateHud();
-          showToast('Presun do: ' + z.name);
+          playerPos.set(z.gx * 120, 0, z.gz * 120); activeTab = 'map'; addQuestProg('q4', 1); renderNav(); renderActiveTab(); updateHud();
         };
       });
     }
 
     function bjVal(hand) {
-      var sum = 0, aces = 0;
-      hand.forEach(function (c) {
-        if (c === 'A') { sum += 11; aces++; }
-        else if (['J', 'Q', 'K'].indexOf(c) >= 0) sum += 10;
-        else sum += Number(c);
-      });
-      while (sum > 21 && aces > 0) { sum -= 10; aces--; }
-      return sum;
+      var s = 0, a = 0;
+      hand.forEach(function (c) { if (c === 'A') { s += 11; a++; } else if (['J', 'Q', 'K'].indexOf(c) >= 0) s += 10; else s += Number(c); });
+      while (s > 21 && a > 0) { s -= 10; a--; }
+      return s;
     }
-    function drawCard() {
-      var pool = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
+    function drawCard() { var p = ['2','3','4','5','6','7','8','9','10','J','Q','K','A']; return p[Math.floor(Math.random() * p.length)]; }
 
     function renderBlackjack(panel) {
-      var pVal = bjVal(bjState.player);
-      var dVal = bjState.active ? bjVal([bjState.dealer[0]]) : bjVal(bjState.dealer);
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-4">' +
-          '<div class="flex items-center justify-between"><span class="text-base font-black text-amber-300">🃏 Blackjack 1v1</span><span class="text-xs font-bold text-slate-300">🪙 ' + fmtNum(state.silver) + '</span></div>' +
-          '<div class="mt-2 p-2.5 rounded-xl bg-slate-900/90 text-xs font-bold text-center text-amber-200">' + bjState.msg + '</div>' +
-          '<div class="grid grid-cols-2 gap-3 mt-3">' +
-            '<div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30"><div class="text-[11px] font-bold text-emerald-300">Bankár (' + dVal + ')</div><div class="text-lg font-black mt-1">' + (bjState.dealer.length ? (bjState.active ? bjState.dealer[0] + ' • ?' : bjState.dealer.join(' • ')) : '-') + '</div></div>' +
-            '<div class="p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/30"><div class="text-[11px] font-bold text-indigo-300">Ty (' + pVal + ')</div><div class="text-lg font-black mt-1">' + (bjState.player.length ? bjState.player.join(' • ') : '-') + '</div></div>' +
-          '</div>' +
-          '<div class="mt-3">' +
-            '<label class="block text-[11px] font-bold text-slate-300 mb-1">Vlastná stávka (bez limitu)</label>' +
-            '<input id="bj-bet-input" type="number" min="1" value="' + bjState.bet + '" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-black text-amber-300 outline-none" />' +
-            '<div class="grid grid-cols-5 gap-1 mt-2">' +
-              '<button data-bjadd="100" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+100</button>' +
-              '<button data-bjadd="1000" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+1K</button>' +
-              '<button data-bjadd="100000" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+100K</button>' +
-              '<button id="bj-half" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">1/2</button>' +
-              '<button id="bj-allin" class="py-1.5 rounded-lg bg-rose-700 text-[10px] font-black">ALL-IN</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="grid grid-cols-3 gap-2 mt-3">' +
-            '<button id="bj-deal" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Rozdať</button>' +
-            '<button id="bj-hit" class="py-2.5 rounded-xl bg-sky-600 text-white text-xs font-black" ' + (bjState.active ? '' : 'disabled style="opacity:.45"') + '>Hit</button>' +
-            '<button id="bj-stand" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black" ' + (bjState.active ? '' : 'disabled style="opacity:.45"') + '>Stand</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
+      panel.innerHTML = '<div class="max-w-lg mx-auto glass rounded-2xl p-4 space-y-3">' +
+        '<div class="flex justify-between"><span class="font-black text-amber-300">🃏 Blackjack 1v1</span><span class="text-xs font-bold">🪙 ' + fmtNum(state.silver) + '</span></div>' +
+        '<div class="p-2 rounded-xl bg-slate-900 text-xs font-bold text-center text-amber-200">' + bjState.msg + '</div>' +
+        '<div class="grid grid-cols-2 gap-2"><div class="p-3 rounded-xl bg-emerald-950/60"><div class="text-[11px] font-bold">Bankár</div><div class="text-lg font-black">' + (bjState.dealer.length ? (bjState.active ? bjState.dealer[0] + ' • ?' : bjState.dealer.join(' • ')) : '-') + '</div></div>' +
+        '<div class="p-3 rounded-xl bg-indigo-950/60"><div class="text-[11px] font-bold">Ty (' + bjVal(bjState.player) + ')</div><div class="text-lg font-black">' + (bjState.player.length ? bjState.player.join(' • ') : '-') + '</div></div></div>' +
+        '<input id="bj-bet-input" type="number" min="1" value="' + bjState.bet + '" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-black text-amber-300" />' +
+        '<div class="grid grid-cols-3 gap-2"><button id="bj-deal" class="py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Rozdať</button>' +
+        '<button id="bj-hit" class="py-2 rounded-xl bg-sky-600 text-xs font-black">Hit</button>' +
+        '<button id="bj-stand" class="py-2 rounded-xl bg-emerald-600 text-xs font-black">Stand</button></div></div>';
       var inp = document.getElementById('bj-bet-input');
-      panel.querySelectorAll('[data-bjadd]').forEach(function (b) {
-        b.onclick = function () {
-          var v = Math.floor(Number(inp.value) || 0) + Number(b.getAttribute('data-bjadd'));
-          inp.value = v; bjState.bet = v;
-        };
-      });
-      document.getElementById('bj-half').onclick = function () {
-        var v = Math.max(1, Math.floor(state.silver / 2)); inp.value = v; bjState.bet = v;
-      };
-      document.getElementById('bj-allin').onclick = function () {
-        inp.value = state.silver; bjState.bet = state.silver;
-      };
       document.getElementById('bj-deal').onclick = function () {
         var bet = Math.floor(Number(inp.value));
         if (!bet || bet < 1 || bet > state.silver) return showToast('Neplatná stávka!');
-        bjState.bet = bet;
-        state.silver -= bet;
-        bjState.player = [drawCard(), drawCard()];
-        bjState.dealer = [drawCard(), drawCard()];
-        bjState.active = true;
-        bjState.msg = 'Stávka ' + fmtNum(bet) + ' 🪙 — vyber Hit alebo Stand.';
-        if (bjVal(bjState.player) === 21) {
-          bjState.active = false;
-          var win = Math.round(bet * 2.5);
-          state.silver += win;
-          addQuestProg('q2', 1);
-          bjState.msg = 'BLACKJACK! Vyhral si ' + fmtNum(win) + ' 🪙!';
-        }
+        bjState.bet = bet; state.silver -= bet; bjState.player = [drawCard(), drawCard()]; bjState.dealer = [drawCard(), drawCard()]; bjState.active = true; bjState.msg = 'Hit alebo Stand?';
         updateHud(); saveState(); renderBlackjack(panel);
       };
       document.getElementById('bj-hit').onclick = function () {
         if (!bjState.active) return;
         bjState.player.push(drawCard());
-        if (bjVal(bjState.player) > 21) {
-          bjState.active = false;
-          bjState.msg = 'Pretiahol si (' + bjVal(bjState.player) + ')! Prehra.';
-        }
+        if (bjVal(bjState.player) > 21) { bjState.active = false; bjState.msg = 'Prehra!'; }
         renderBlackjack(panel);
       };
       document.getElementById('bj-stand').onclick = function () {
@@ -1409,100 +1490,54 @@
         while (bjVal(bjState.dealer) < 17) bjState.dealer.push(drawCard());
         var pv = bjVal(bjState.player), dv = bjVal(bjState.dealer);
         bjState.active = false;
-        if (dv > 21 || pv > dv) {
-          state.silver += bjState.bet * 2;
-          addQuestProg('q2', 1);
-          bjState.msg = 'Výhra! Získal si ' + fmtNum(bjState.bet * 2) + ' 🪙!';
-        } else if (pv === dv) {
-          state.silver += bjState.bet;
-          bjState.msg = 'Remíza — vklad vrátený.';
-        } else {
-          bjState.msg = 'Bankár vyhral (' + dv + ' vs ' + pv + ').';
-        }
+        if (dv > 21 || pv > dv) { state.silver += bjState.bet * 2; addQuestProg('q2', 1); bjState.msg = 'Výhra!'; }
+        else if (pv === dv) { state.silver += bjState.bet; bjState.msg = 'Remíza.'; }
+        else bjState.msg = 'Bankár vyhral.';
         updateHud(); saveState(); renderBlackjack(panel);
       };
     }
 
     function renderQuests(panel) {
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2.5">' +
-        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Denné Questy (všetkých 5 naraz)</div>' +
-        state.quests.map(function (q) {
-          var canClaim = q.prog >= q.goal && !q.claimed;
-          return '<div class="glass rounded-xl p-3 flex items-center justify-between gap-2">' +
-            '<div class="min-w-0 flex-1">' +
-              '<div class="text-xs font-black text-white">' + q.text + '</div>' +
-              '<div class="text-[11px] text-amber-300">Odmena: ' + fmtNum(q.reward) + ' 🪙 • +' + q.xp + ' XP</div>' +
-              '<div class="w-full h-1.5 rounded-full bg-slate-900 mt-1 overflow-hidden"><div class="h-full bg-sky-400" style="width:' + Math.min(100, (q.prog / q.goal) * 100) + '%"></div></div>' +
-            '</div>' +
-            '<button data-claim="' + q.id + '" class="px-3 py-1.5 rounded-lg text-xs font-black ' + (q.claimed ? 'bg-slate-700 text-slate-400' : (canClaim ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300')) + '">' + (q.claimed ? 'Hotovo' : (canClaim ? 'Vyzdvihnúť' : q.prog + '/' + q.goal)) + '</button>' +
-          '</div>';
-        }).join('') +
-      '</div>';
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2">' + state.quests.map(function (q) {
+        var can = q.prog >= q.goal && !q.claimed;
+        return '<div class="glass rounded-xl p-3 flex justify-between items-center"><div><div class="text-xs font-black">' + q.text + '</div><div class="text-[11px] text-amber-300">' + fmtNum(q.reward) + ' 🪙 • +' + q.xp + ' XP</div></div>' +
+          '<button data-claim="' + q.id + '" class="px-3 py-1.5 rounded-lg text-xs font-black ' + (can ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300') + '">' + (q.claimed ? 'Hotovo' : (can ? 'Vyzdvihnúť' : q.prog + '/' + q.goal)) + '</button></div>';
+      }).join('') + '</div>';
       panel.querySelectorAll('[data-claim]').forEach(function (b) {
         b.onclick = function () {
           var q = state.quests.find(function (x) { return x.id === b.getAttribute('data-claim'); });
           if (!q || q.claimed || q.prog < q.goal) return;
-          q.claimed = true; state.silver += q.reward; gainXp(q.xp);
-          showToast('Quest odmena vyzdvihnutá!'); renderQuests(panel);
+          q.claimed = true; state.silver += q.reward; gainXp(q.xp); renderQuests(panel);
         };
       });
     }
 
     function renderPerks(panel) {
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2.5">' +
-        '<div class="glass rounded-2xl p-3 flex items-center justify-between"><span class="text-sm font-black text-amber-300">Perky postavy</span><span class="text-xs font-bold text-purple-300">Body: ' + state.perkPoints + '</span></div>' +
-        '<div class="grid grid-cols-2 gap-2">' +
-          PERKS.map(function (p) {
-            var owned = !!state.perks[p.id];
-            return '<div class="glass rounded-xl p-3">' +
-              '<div class="text-xs font-black text-white">' + p.name + '</div>' +
-              '<div class="text-[11px] text-emerald-300 mt-0.5">' + p.desc + '</div>' +
-              '<button data-perk="' + p.id + '" class="w-full mt-2 py-1.5 rounded-lg text-xs font-black ' + (owned ? 'bg-emerald-700/60 text-emerald-200' : 'bg-purple-600 text-white') + '">' + (owned ? 'Odomknuté' : 'Kúpiť (' + p.cost + ')') + '</button>' +
-            '</div>';
-          }).join('') +
-        '</div>' +
-      '</div>';
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2"><div class="glass rounded-xl p-3 flex justify-between"><span class="font-black text-amber-300">Perky</span><span class="text-xs font-bold text-purple-300">Body: ' + state.perkPoints + '</span></div>' +
+        '<div class="grid grid-cols-2 gap-2">' + PERKS.map(function (p) {
+          var o = !!state.perks[p.id];
+          return '<div class="glass rounded-xl p-3"><div class="text-xs font-black">' + p.name + '</div><div class="text-[11px] text-emerald-300">' + p.desc + '</div>' +
+            '<button data-perk="' + p.id + '" class="w-full mt-2 py-1.5 rounded-lg text-xs font-black ' + (o ? 'bg-emerald-700/60' : 'bg-purple-600') + '">' + (o ? 'Odomknuté' : 'Kúpiť (' + p.cost + ')') + '</button></div>';
+        }).join('') + '</div></div>';
       panel.querySelectorAll('[data-perk]').forEach(function (b) {
         b.onclick = function () {
           var p = PERKS.find(function (x) { return x.id === b.getAttribute('data-perk'); });
-          if (!p || state.perks[p.id]) return;
-          if (state.perkPoints < p.cost) return showToast('Málo perk bodov!');
-          state.perkPoints -= p.cost; state.perks[p.id] = true;
-          updateHud(); saveState(); renderPerks(panel); showToast('Perk odomknutý: ' + p.name);
+          if (!p || state.perks[p.id] || state.perkPoints < p.cost) return showToast('Málo perk bodov!');
+          state.perkPoints -= p.cost; state.perks[p.id] = true; updateHud(); saveState(); renderPerks(panel);
         };
       });
     }
 
     function renderChests(panel) {
-      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
-        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Truhlice s odmenami</div>' +
-        '<div class="glass rounded-2xl p-4 flex items-center justify-between">' +
-          '<div><div class="text-sm font-black text-white">Kráľovská truhlica</div><div class="text-xs text-cyan-300">Cena: 50 💎 • Vysoká šanca na Epickú/Legendárnu výbavu</div></div>' +
-          '<button id="open-chest-btn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Otvoriť</button>' +
-        '</div>' +
-      '</div>';
+      panel.innerHTML = '<div class="max-w-lg mx-auto glass rounded-2xl p-4 flex justify-between items-center"><div><div class="text-sm font-black">Kráľovská truhlica</div><div class="text-xs text-cyan-300">50 💎</div></div><button id="open-chest-btn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Otvoriť</button></div>';
       document.getElementById('open-chest-btn').onclick = function () {
         if (state.diamonds < 50) return showToast('Málo diamantov!');
-        state.diamonds -= 50;
-        var g = 2500 + Math.floor(Math.random() * 6000);
-        state.silver += g;
-        addQuestProg('q5', 1);
-        gainXp(60);
-        showToast('🎁 Truhlica dala +' + fmtNum(g) + ' 🪙 a +60 XP!');
+        state.diamonds -= 50; state.silver += 3500; addQuestProg('q5', 1); gainXp(60); showToast('🎁 +3.5K 🪙 • +60 XP!');
       };
     }
 
-    function wireInspectClicks(root) {
-      root.querySelectorAll('[data-inspect]').forEach(function (el) {
-        el.onclick = function () {
-          var parts = el.getAttribute('data-inspect').split(':');
-          openItemDetail(parts[0], parts[1], Number(parts[2]) || 1, parts[3] || 'common');
-        };
-      });
-    }
-
     // =========================================================================
-    // CONTROLS & AUTH / CHARACTER CREATOR
+    // CONTROLS, CREATOR & AUTH
     // =========================================================================
     function bindControls() {
       var base = document.getElementById('joystick-base');
@@ -1510,13 +1545,10 @@
       var activeId = null;
       var moveJoy = function (cx, cy) {
         var r = base.getBoundingClientRect();
-        var dx = cx - (r.left + r.width / 2);
-        var dy = cy - (r.top + r.height / 2);
-        var maxR = 34;
-        var dist = Math.hypot(dx, dy);
+        var dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        var maxR = 34, dist = Math.hypot(dx, dy);
         if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-        knob.style.left = (32 + dx) + 'px';
-        knob.style.top = (32 + dy) + 'px';
+        knob.style.left = (32 + dx) + 'px'; knob.style.top = (32 + dy) + 'px';
         joyVec.x = dx / maxR; joyVec.y = dy / maxR;
       };
       base.addEventListener('pointerdown', function (e) { activeId = e.pointerId; base.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
@@ -1529,9 +1561,9 @@
         if (atkCooldown > 0) return;
         var st = getStats(); atkCooldown = st.cd; performAttack(1.0, st.range);
       };
-      document.getElementById('btn-q').onclick = function () { performAttack(1.45, 4.4, 0x818cf8); };
-      document.getElementById('btn-e').onclick = function () { performAttack(1.85, 5.2, 0xf43f5e); };
-      document.getElementById('btn-r').onclick = function () { performAttack(2.6, 6.8, 0xe879f9); };
+      document.getElementById('btn-q').onclick = function () { startAimSkill('q'); };
+      document.getElementById('btn-e').onclick = function () { startAimSkill('e'); };
+      document.getElementById('btn-r').onclick = function () { startAimSkill('r'); };
       document.getElementById('btn-dash').onclick = function () {
         if (dashCooldown > 0) return;
         dashCooldown = 1.1;
@@ -1542,37 +1574,51 @@
       };
       document.getElementById('btn-pot').onclick = function () {
         if (state.potions <= 0) return showToast('Žiadne elixíry!');
-        var st = getStats();
-        state.potions -= 1;
+        var st = getStats(); state.potions -= 1;
         state.hp = Math.min(st.maxHp, state.hp + Math.round(st.maxHp * 0.45));
         floatText(new THREE.Vector3(playerPos.x, 2.4, playerPos.z), '+HEAL', '#4ade80');
         updateHud(); saveState();
       };
       document.getElementById('btn-cheat').onclick = function () {
-        if (!isAdminUser(currentUser)) return showToast('Prístup zamietnutý.');
+        if (!isAdminUser(currentUser)) return;
         state.silver = 999999999; state.diamonds = 999999; state.perkPoints = Math.max(state.perkPoints, 500);
-        updateHud(); saveState(); showToast('⚡ Cheat doplnený: 999M 🪙 • 999K 💎!');
+        updateHud(); saveState(); showToast('⚡ Admin cheat doplnený!');
       };
-      document.getElementById('btn-sound').onclick = function () {
-        soundOn = !soundOn; this.textContent = soundOn ? '🔊' : '🔇';
-      };
-      document.getElementById('hud-quest-box').onclick = function () {
-        activeTab = 'quests'; renderNav(); renderActiveTab();
-      };
-      document.getElementById('item-detail-modal').addEventListener('click', function (e) {
-        if (e.target === this) this.classList.add('hidden-view');
-      });
+      document.getElementById('btn-sound').onclick = function () { soundOn = !soundOn; this.textContent = soundOn ? '🔊' : '🔇'; };
+      document.getElementById('hud-quest-box').onclick = function () { activeTab = 'quests'; renderNav(); renderActiveTab(); };
+      document.getElementById('item-detail-modal').addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden-view'); });
 
-      window.addEventListener('keydown', function (e) { keysDown[e.key.toLowerCase()] = true; });
+      window.addEventListener('keydown', function (e) {
+        var k = e.key.toLowerCase();
+        keysDown[k] = true;
+        if (activeTab !== 'map') return;
+        if (k === 'q' || k === 'e' || k === 'r') startAimSkill(k);
+        else if (k === ' ') { var ba = document.getElementById('btn-atk'); if (ba) ba.click(); }
+        else if (k === 'shift') { var bd = document.getElementById('btn-dash'); if (bd) bd.click(); }
+        else if (k === '1') { var bp = document.getElementById('btn-pot'); if (bp) bp.click(); }
+        else if (k === 'escape') { aimingSkill = null; if (aimIndicator) aimIndicator.group.visible = false; }
+      });
       window.addEventListener('keyup', function (e) { keysDown[e.key.toLowerCase()] = false; });
+      window.addEventListener('pointermove', function (e) {
+        mouseNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+      window.addEventListener('pointerdown', function (e) {
+        if (aimingSkill && e.target && e.target.id === 'game-canvas') {
+          if (e.button === 2) { aimingSkill = null; if (aimIndicator) aimIndicator.group.visible = false; }
+          else castDirectedSkill(aimingSkill);
+        }
+      });
+      window.addEventListener('contextmenu', function (e) {
+        if (aimingSkill) { e.preventDefault(); aimingSkill = null; if (aimIndicator) aimIndicator.group.visible = false; }
+      });
     }
 
     function initCreatorPreview() {
       try {
         var cv = document.getElementById('creator-canvas');
         if (!cv || typeof THREE === 'undefined') return;
-        var w = cv.clientWidth || 340;
-        var h = cv.clientHeight || 192;
+        var w = cv.clientWidth || 340, h = cv.clientHeight || 192;
         if (!creatorRenderer) {
           creatorScene = new THREE.Scene();
           creatorScene.background = new THREE.Color(0x0b1222);
@@ -1589,7 +1635,7 @@
           creatorScene.add(creatorRig);
           (function loop() {
             var cs = document.getElementById('creator-screen');
-            if (cs && !cs.classList.contains('hidden-view') && creatorRig && creatorRenderer && creatorScene && creatorCamera) {
+            if (cs && !cs.classList.contains('hidden-view') && creatorRig) {
               creatorRig.rotation.y += 0.016;
               creatorRenderer.render(creatorScene, creatorCamera);
             }
@@ -1599,61 +1645,41 @@
         creatorCamera.aspect = w / Math.max(1, h);
         creatorCamera.updateProjectionMatrix();
         creatorRenderer.setSize(w, h, false);
-      } catch (e) {
-        var box = document.getElementById('fatal-err');
-        if (box) { box.textContent = 'Creator 3D error: ' + e.message; box.classList.remove('hidden-view'); }
-      }
+      } catch (e) {}
     }
 
     function renderCreatorOptions() {
       var ap = state.appearance;
-      var sync = function () {
-        if (creatorRig) applyAppearanceToRig(creatorRig, ap);
-        if (playerRig) applyAppearanceToRig(playerRig, ap);
-      };
-      // Gender
-      document.getElementById('cr-gender').innerHTML =
-        [['male', 'Muž'], ['female', 'Žena']].map(function (g) {
-          return '<button data-g="' + g[0] + '" class="py-2 rounded-lg font-bold border ' + (ap.gender === g[0] ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + g[1] + '</button>';
-        }).join('');
-      document.querySelectorAll('[data-g]').forEach(function (b) {
-        b.onclick = function () { ap.gender = b.getAttribute('data-g'); sync(); renderCreatorOptions(); };
-      });
-      // Build
+      var sync = function () { if (creatorRig) applyAppearanceToRig(creatorRig, ap); if (playerRig) applyAppearanceToRig(playerRig, ap); };
+      document.getElementById('cr-gender').innerHTML = [['male', 'Muž'], ['female', 'Žena']].map(function (g) {
+        return '<button data-g="' + g[0] + '" class="py-2 rounded-lg font-bold border ' + (ap.gender === g[0] ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + g[1] + '</button>';
+      }).join('');
+      document.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { ap.gender = b.getAttribute('data-g'); sync(); renderCreatorOptions(); }; });
+
       document.getElementById('cr-build').innerHTML = BUILD_OPTS.map(function (x) {
         return '<button data-b="' + x.key + '" class="py-1.5 rounded-lg text-[11px] font-bold border ' + (ap.build === x.key ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + x.label + '</button>';
       }).join('');
-      document.querySelectorAll('[data-b]').forEach(function (b) {
-        b.onclick = function () { ap.build = b.getAttribute('data-b'); sync(); renderCreatorOptions(); };
-      });
-      // Skin
+      document.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { ap.build = b.getAttribute('data-b'); sync(); renderCreatorOptions(); }; });
+
       document.getElementById('cr-skin').innerHTML = SKIN_COLORS.map(function (c) {
         return '<button data-sk="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.skin === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
       }).join('');
-      document.querySelectorAll('[data-sk]').forEach(function (b) {
-        b.onclick = function () { ap.skin = b.getAttribute('data-sk'); sync(); renderCreatorOptions(); };
-      });
-      // Hair style (5)
-      document.getElementById('cr-hair-style').innerHTML = [0, 1, 2, 3, 4].map(function (i) {
+      document.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () { ap.skin = b.getAttribute('data-sk'); sync(); renderCreatorOptions(); }; });
+
+      document.getElementById('cr-hair-style').innerHTML = [0,1,2,3,4].map(function (i) {
         return '<button data-hs="' + i + '" class="py-1.5 rounded-lg font-bold border ' + (ap.hairStyle === i ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + (i + 1) + '</button>';
       }).join('');
-      document.querySelectorAll('[data-hs]').forEach(function (b) {
-        b.onclick = function () { ap.hairStyle = Number(b.getAttribute('data-hs')); sync(); renderCreatorOptions(); };
-      });
-      // Hair color (5)
+      document.querySelectorAll('[data-hs]').forEach(function (b) { b.onclick = function () { ap.hairStyle = Number(b.getAttribute('data-hs')); sync(); renderCreatorOptions(); }; });
+
       document.getElementById('cr-hair-color').innerHTML = HAIR_COLORS.map(function (c) {
         return '<button data-hc="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.hairColor === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
       }).join('');
-      document.querySelectorAll('[data-hc]').forEach(function (b) {
-        b.onclick = function () { ap.hairColor = b.getAttribute('data-hc'); sync(); renderCreatorOptions(); };
-      });
-      // Eye color (4)
+      document.querySelectorAll('[data-hc]').forEach(function (b) { b.onclick = function () { ap.hairColor = b.getAttribute('data-hc'); sync(); renderCreatorOptions(); }; });
+
       document.getElementById('cr-eye-color').innerHTML = EYE_COLORS.map(function (c) {
         return '<button data-ec="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.eyeColor === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
       }).join('');
-      document.querySelectorAll('[data-ec]').forEach(function (b) {
-        b.onclick = function () { ap.eyeColor = b.getAttribute('data-ec'); sync(); renderCreatorOptions(); };
-      });
+      document.querySelectorAll('[data-ec]').forEach(function (b) { b.onclick = function () { ap.eyeColor = b.getAttribute('data-ec'); sync(); renderCreatorOptions(); }; });
     }
 
     function openCharacterCreator() {
@@ -1662,10 +1688,7 @@
       document.getElementById('cr-name-display').textContent = state.appearance.name || currentUser || 'Hrdina';
       renderCreatorOptions();
       cs.classList.remove('hidden-view');
-      requestAnimationFrame(function () {
-        initCreatorPreview();
-        if (creatorRig) applyAppearanceToRig(creatorRig, state.appearance);
-      });
+      requestAnimationFrame(function () { initCreatorPreview(); if (creatorRig) applyAppearanceToRig(creatorRig, state.appearance); });
     }
 
     function bindAuthAndCreator() {
@@ -1690,8 +1713,17 @@
         if (p.length < 4) return showErr('Heslo musí mať aspoň 4 znaky.');
         var acc = getAccounts();
         var key = u.toLowerCase();
+        if (key === ADMIN_USER) {
+          if (p !== ADMIN_PASS) return showErr('Nesprávne heslo pre admin účet.');
+          currentUser = ADMIN_USER;
+          localStorage.setItem(SESSION_KEY, currentUser);
+          loadUserState(currentUser);
+          document.getElementById('auth-screen').classList.add('hidden-view');
+          if (!scene) init3D(); else applyAppearanceToRig(playerRig, state.appearance);
+          updateHud();
+          return;
+        }
         if (mode === 'reg') {
-          if (key === ADMIN_USER) return showErr('Toto meno účtu je rezervované pre administrátora.');
           if (acc[key]) return showErr('Tento účet už existuje. Prepni na Prihlásiť sa.');
           acc[key] = { username: u, password: p };
           setAccounts(acc);
@@ -1699,29 +1731,16 @@
           localStorage.setItem(SESSION_KEY, u);
           loadUserState(u);
           document.getElementById('auth-screen').classList.add('hidden-view');
-          if (!scene) init3D();
-          else applyAppearanceToRig(playerRig, state.appearance);
+          if (!scene) init3D(); else applyAppearanceToRig(playerRig, state.appearance);
           updateHud();
           openCharacterCreator();
         } else {
-          if (key === ADMIN_USER && p === ADMIN_PASS) {
-            currentUser = ADMIN_USER;
-            localStorage.setItem(SESSION_KEY, currentUser);
-            loadUserState(currentUser);
-            document.getElementById('auth-screen').classList.add('hidden-view');
-            if (!scene) init3D();
-            else applyAppearanceToRig(playerRig, state.appearance);
-            updateHud();
-            showToast('🛡️ Prihlásený ako ADMIN (cheat režim aktívny)');
-            return;
-          }
           if (!acc[key] || acc[key].password !== p) return showErr('Nesprávne meno alebo heslo.');
           currentUser = acc[key].username;
           localStorage.setItem(SESSION_KEY, currentUser);
           loadUserState(currentUser);
           document.getElementById('auth-screen').classList.add('hidden-view');
-          if (!scene) init3D();
-          else applyAppearanceToRig(playerRig, state.appearance);
+          if (!scene) init3D(); else applyAppearanceToRig(playerRig, state.appearance);
           updateHud();
         }
       };
@@ -1733,9 +1752,7 @@
         document.getElementById('creator-screen').classList.add('hidden-view');
         showToast('Postava uložená!');
       };
-      document.getElementById('cr-close').onclick = function () {
-        document.getElementById('creator-screen').classList.add('hidden-view');
-      };
+      document.getElementById('cr-close').onclick = function () { document.getElementById('creator-screen').classList.add('hidden-view'); };
       document.getElementById('btn-open-creator').onclick = openCharacterCreator;
       document.getElementById('btn-logout').onclick = function () {
         localStorage.removeItem(SESSION_KEY);
