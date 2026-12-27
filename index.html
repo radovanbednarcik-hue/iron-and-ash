@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IRON &amp; ASH — v30</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070b14; color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .hidden-view { display: none !important; }
+    .glass {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+    #header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      padding: 6px 10px;
+      background: linear-gradient(180deg, rgba(7,11,20,0.96) 0%, rgba(7,11,20,0.82) 100%);
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+    }
+    #hud { position: fixed; top: 76px; left: 10px; right: 10px; z-index: 20; pointer-events: none; }
+    #hud .pointer-auto { pointer-events: auto; }
+    #radar-canvas {
+      width: 96px; height: 96px; border-radius: 9999px;
+      border: 2px solid rgba(148,163,184,0.35);
+      background: rgba(10,16,30,0.85);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+    #controls {
+      position: fixed; left: 0; right: 0; bottom: 72px; z-index: 22;
+      padding: 0 12px; display: flex; align-items: flex-end; justify-content: space-between;
+      pointer-events: none;
+    }
+    #joystick-base {
+      width: 112px; height: 112px; border-radius: 9999px;
+      background: rgba(15,23,42,0.52); border: 2px solid rgba(148,163,184,0.35);
+      position: relative; pointer-events: auto; touch-action: none;
+    }
+    #joystick-knob {
+      width: 48px; height: 48px; border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7);
+      border: 2px solid rgba(255,255,255,0.65);
+      position: absolute; left: 30px; top: 30px;
+      box-shadow: 0 4px 14px rgba(2,132,199,0.55);
+    }
+    .skill-btn {
+      pointer-events: auto; border-radius: 9999px; font-weight: 800; color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 2px solid rgba(255,255,255,0.3);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease; touch-action: manipulation;
+    }
+    .skill-btn:active { transform: scale(0.92); }
+    #bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: 40;
+      display: flex; align-items: center; overflow-x: auto; gap: 4px; padding: 6px 8px;
+      background: rgba(7,11,20,0.96); border-top: 1px solid rgba(148,163,184,0.22);
+      scrollbar-width: none;
+    }
+    #bottom-nav::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      flex: 0 0 auto; min-width: 62px; height: 50px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #94a3b8;
+      border: 1px solid transparent; transition: all 0.15s ease;
+    }
+    .nav-btn.active {
+      background: rgba(245,158,11,0.16); color: #fbbf24;
+      border-color: rgba(245,158,11,0.45);
+    }
+    .panel-overlay {
+      position: fixed; top: 72px; left: 0; right: 0; bottom: 64px; z-index: 35;
+      overflow-y: auto; padding: 12px;
+      background: rgba(7,11,20,0.94); backdrop-filter: blur(12px);
+    }
+    .albion-slot {
+      position: relative; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid rgba(148,163,184,0.35);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.45);
+      cursor: pointer; flex-shrink: 0;
+    }
+    .albion-badge {
+      position: absolute; bottom: 2px; right: 3px;
+      font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+      background: rgba(7,11,20,0.85); color: #fde68a; border: 1px solid rgba(251,191,36,0.4);
+    }
+    #fatal-err {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 9999;
+      background: #991b1b; color: #fff; padding: 10px 12px; border-radius: 10px;
+      font-size: 12px; font-weight: 700; border: 1px solid #fca5a5;
+    }
+    #toast {
+      position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 90;
+      padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 800;
+      background: rgba(15,23,42,0.95); color: #fde68a;
+      border: 1px solid rgba(251,191,36,0.5); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    #levelup-banner {
+      position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%); z-index: 95;
+      padding: 16px 28px; border-radius: 18px; text-align: center;
+      background: linear-gradient(135deg, rgba(120,53,15,0.95), rgba(180,83,9,0.95));
+      border: 2px solid #fde68a; box-shadow: 0 0 40px rgba(251,191,36,0.55);
+      pointer-events: none;
+    }
+    .dmg-float {
+      position: fixed; z-index: 25; font-weight: 900; font-size: 15px;
+      pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      animation: floatUp 0.85s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1.15); }
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      user-select: text; -webkit-user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <div id="fatal-err" class="hidden-view"></div>
+  <div id="toast" class="hidden-view"></div>
+  <div id="levelup-banner" class="hidden-view">
+    <div class="text-xs uppercase tracking-widest text-amber-200 font-bold">LEVEL UP!</div>
+    <div id="levelup-text" class="text-2xl font-black text-white mt-0.5">Úroveň 2</div>
+    <div class="text-xs text-amber-100 mt-1">+20 Max HP • +4 DMG • +3 Perk body</div>
+  </div>
+
+  <!-- 3D GAME CANVAS -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 2-ROW MOBILE HEADER -->
+  <header id="header">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="font-black text-amber-400 text-sm tracking-tight shrink-0">IRON &amp; ASH</span>
+        <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">v30</span>
+        <span id="hdr-zone" class="text-[11px] font-semibold text-slate-300 truncate">Zelené Údolie</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-creator" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">👤 <span id="hdr-player-name">Hrdina</span></button>
+        <button id="btn-logout" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-500/25 text-rose-200 border border-rose-400/40">Odhlásiť</button>
+        <button id="btn-sound" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-600/50">🔊</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 mt-1 overflow-x-auto">
+      <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0">🪙 <span id="hdr-gold">999M</span></div>
+      <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 shrink-0">💎 <span id="hdr-dia">20</span></div>
+      <div class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-500/15 text-sky-300 border border-sky-500/35 shrink-0">IP <span id="hdr-ip">112</span></div>
+      <button id="btn-cheat" class="hidden-view px-2.5 py-0.5 rounded-full text-[11px] font-black bg-purple-600 text-white border border-purple-400/60 shrink-0">⚡ Cheat</button>
+    </div>
+  </header>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex flex-col gap-2 w-52 max-w-[60vw]">
+        <div class="glass rounded-xl p-2 pointer-auto">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-rose-400">❤️ HP</span>
+            <span id="hud-hp-text">140 / 140</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900/90 mt-1 overflow-hidden border border-slate-700/60">
+            <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-pink-500 transition-all duration-150" style="width:100%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-300 mt-1.5">
+            <span id="hud-lv">Lv 1</span>
+            <span id="hud-xp-text">XP 0/100</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-900/90 mt-0.5 overflow-hidden">
+            <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="hud-quest-box" class="glass rounded-xl p-2 pointer-auto cursor-pointer">
+          <div class="flex items-center justify-between text-[10px] font-extrabold text-amber-300">
+            <span id="hud-q-title">📜 Denné 0/5</span>
+            <span id="hud-q-prog" class="text-sky-300">0/4</span>
+          </div>
+          <div id="hud-q-desc" class="text-[11px] font-semibold text-white mt-0.5 truncate">Poraz 4 banditov</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-end gap-1.5">
+        <canvas id="radar-canvas" width="96" height="96"></canvas>
+        <div id="hud-gate-dist" class="px-2 py-0.5 rounded-full text-[10px] font-bold glass text-amber-200">Brána: 0m</div>
+        <button id="btn-interact" class="hidden-view pointer-auto px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white border border-emerald-300/60 shadow-lg">Interagovať</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="controls">
+    <div id="joystick-base"><div id="joystick-knob"></div></div>
+    <div class="flex flex-col items-end gap-2">
+      <div class="flex items-center gap-2">
+        <button id="btn-q" class="skill-btn w-12 h-12 bg-gradient-to-b from-indigo-500 to-violet-700">
+          <span class="text-xs leading-none">Q</span>
+          <span id="lbl-q" class="text-[8px] font-semibold opacity-90">Sek</span>
+        </button>
+        <button id="btn-e" class="skill-btn w-12 h-12 bg-gradient-to-b from-rose-500 to-red-700">
+          <span class="text-xs leading-none">E</span>
+          <span id="lbl-e" class="text-[8px] font-semibold opacity-90">Vírenie</span>
+        </button>
+        <button id="btn-r" class="skill-btn w-12 h-12 bg-gradient-to-b from-fuchsia-500 to-purple-800">
+          <span class="text-xs leading-none">R</span>
+          <span id="lbl-r" class="text-[8px] font-semibold opacity-90">Ult</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-pot" class="skill-btn w-11 h-11 bg-gradient-to-b from-emerald-500 to-teal-700">
+          <span class="text-[11px] leading-none">🧪</span>
+          <span id="lbl-pot" class="text-[9px]">5</span>
+        </button>
+        <button id="btn-dash" class="skill-btn w-14 h-14 bg-gradient-to-b from-sky-500 to-blue-700 text-[11px]">DASH</button>
+        <button id="btn-atk" class="skill-btn w-16 h-16 bg-gradient-to-b from-amber-400 to-orange-600 text-xs">ÚTOK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB PANEL OVERLAY -->
+  <div id="tab-panel" class="panel-overlay hidden-view"></div>
+
+  <!-- ITEM DETAIL MODAL -->
+  <div id="item-detail-modal" class="hidden-view fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div id="item-detail-card" class="glass rounded-2xl w-full max-w-sm p-4 border border-amber-400/35 shadow-2xl"></div>
+  </div>
+
+  <!-- AUTH SCREEN (SINGLE USERNAME = CHARACTER NAME) -->
+  <div id="auth-screen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
+    <div class="glass rounded-2xl w-full max-w-sm p-5 border border-amber-500/40 shadow-2xl">
+      <div class="text-center">
+        <div class="text-2xl font-black text-amber-400 tracking-tight">IRON &amp; ASH</div>
+        <div class="text-xs text-slate-400 mt-1">v30 • Účty, 3D Tvorca postavy &amp; Albion svet</div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 mt-4 p-1 rounded-xl bg-slate-900/90 border border-slate-700/60">
+        <button id="auth-tab-login" class="py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950">Prihlásiť sa</button>
+        <button id="auth-tab-reg" class="py-2 rounded-lg text-xs font-extrabold text-slate-300">Registrovať</button>
+      </div>
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Meno účtu (= meno postavy)</label>
+          <input id="auth-user" type="text" placeholder="Napr. RytierSK" maxlength="20"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Heslo</label>
+          <input id="auth-pass" type="password" placeholder="Minimálne 4 znaky"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white outline-none focus:border-amber-400" />
+        </div>
+        <div id="auth-err" class="hidden-view text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2"></div>
+        <button id="auth-submit" class="w-full py-3 rounded-xl font-black text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg">Vstúpiť do hry</button>
+      </div>
+      <div class="text-[10px] text-slate-500 text-center mt-3">Každý účet má vlastný postup, výbavu, zlato a vzhľad 3D postavy.</div>
+    </div>
+  </div>
+
+  <!-- CHARACTER CREATOR SCREEN (WITH LIVE 3D PREVIEW) -->
+  <div id="creator-screen" class="hidden-view fixed inset-0 z-[105] flex items-center justify-center p-3 bg-slate-950/95 backdrop-blur-md">
+    <div class="glass rounded-2xl w-full max-w-md max-h-[94vh] overflow-y-auto p-4 border border-indigo-400/40 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <div class="text-base font-black text-white">Tvorca postavy</div>
+          <div class="text-xs text-indigo-300 font-bold">Hrdina: <span id="cr-name-display" class="text-amber-300">Hrdina</span></div>
+        </div>
+        <button id="cr-close" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600">✕</button>
+      </div>
+
+      <!-- LIVE 3D CHARACTER PREVIEW -->
+      <div class="relative w-full h-48 rounded-xl overflow-hidden border border-indigo-400/35 bg-slate-900 mb-3">
+        <canvas id="creator-canvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-black/55 text-[10px] font-bold text-slate-200">Živý 3D náhľad</div>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Pohlavie / typ postavy</div>
+          <div id="cr-gender" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Stavba tela</div>
+          <div id="cr-build" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Farba pokožky</div>
+          <div id="cr-skin" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Účes (5 variantov)</div>
+          <div id="cr-hair-style" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Farba vlasov (5 farieb)</div>
+          <div id="cr-hair-color" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div>
+          <div class="font-bold text-slate-300 mb-1">Farba očí (4 farby)</div>
+          <div id="cr-eye-color" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+      </div>
+
+      <button id="cr-save" class="w-full mt-4 py-3 rounded-xl font-black text-sm bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-lg">Uložiť postavu a hrať</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav id="bottom-nav"></nav>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // DATA & CONSTANTS
+    // =========================================================================
+    var ACCOUNTS_KEY = 'iron_ash_v30_accounts';
+    var SESSION_KEY = 'iron_ash_v30_session';
+    var SAVE_PREFIX = 'iron_ash_v30_save_';
+    var ADMIN_USER = 'admin';
+    var ADMIN_PASS = 'ironash2026';
+
+    function isAdminUser(username) {
+      return !!username && username.toLowerCase() === ADMIN_USER;
+    }
+
+    var SKIN_COLORS = ['#f8d9c6', '#ecc09f', '#d29c72', '#a86f49', '#6e472d'];
+    var HAIR_COLORS = ['#1c1917', '#5c3a21', '#d9a441', '#b91c1c', '#e2e8f0'];
+    var EYE_COLORS = ['#2563eb', '#16a34a', '#92400e', '#7c3aed'];
+    var BUILD_OPTS = [
+      { key: 'slim', label: 'Chudá', sx: 0.84, sy: 1.03, sz: 0.86 },
+      { key: 'normal', label: 'Normálna', sx: 1.0, sy: 1.0, sz: 1.0 },
+      { key: 'muscular', label: 'Svalnatá', sx: 1.18, sy: 1.02, sz: 1.12 },
+      { key: 'heavy', label: 'Mohutná', sx: 1.32, sy: 0.96, sz: 1.28 }
+    ];
+
+    var RARITIES = {
+      common: { name: 'Bežná', color: '#94a3b8', bg: 'radial-gradient(circle at 30% 25%, #334155, #0f172a)', mult: 1.0 },
+      uncommon: { name: 'Nezvyčajná', color: '#22c55e', bg: 'radial-gradient(circle at 30% 25%, #14532d, #0f172a)', mult: 1.15 },
+      rare: { name: 'Vzácna', color: '#3b82f6', bg: 'radial-gradient(circle at 30% 25%, #1e3a8a, #0f172a)', mult: 1.32 },
+      epic: { name: 'Epická', color: '#a855f7', bg: 'radial-gradient(circle at 30% 25%, #581c87, #0f172a)', mult: 1.55 },
+      legendary: { name: 'Legendárna', color: '#f59e0b', bg: 'radial-gradient(circle at 30% 25%, #78350f, #0f172a)', mult: 1.85 }
+    };
+
+    var ZONES = [
+      { id: 'nw', name: 'Ľadový Štít', gx: -1, gz: -1, tier: 'T3', danger: 'red', ground: 0x3f5466, road: 0x6b7280, enemyCol: 0x38bdf8 },
+      { id: 'n', name: 'Čierne Močiare', gx: 0, gz: -1, tier: 'T2', danger: 'yellow', ground: 0x2f4338, road: 0x57534e, enemyCol: 0x84cc16 },
+      { id: 'ne', name: 'Vulkanické Srdce', gx: 1, gz: -1, tier: 'T3', danger: 'red', ground: 0x452724, road: 0x52413d, enemyCol: 0xf97316 },
+      { id: 'w', name: 'Hmlistý Hvozd', gx: -1, gz: 0, tier: 'T2', danger: 'yellow', ground: 0x2d4a35, road: 0x7a6548, enemyCol: 0x10b981 },
+      { id: 'c', name: 'Zelené Údolie', gx: 0, gz: 0, tier: 'T1', danger: 'safe', ground: 0x3e6238, road: 0x8c704c, enemyCol: 0xef4444 },
+      { id: 'e', name: 'Spálené Trosky', gx: 1, gz: 0, tier: 'T2', danger: 'yellow', ground: 0x574032, road: 0x6e5a4a, enemyCol: 0xea580c },
+      { id: 'sw', name: 'Pobrežie', gx: -1, gz: 1, tier: 'T1', danger: 'safe', ground: 0x4b6447, road: 0x9b835b, enemyCol: 0x06b6d4 },
+      { id: 's', name: 'Zlatá Pláň', gx: 0, gz: 1, tier: 'T1', danger: 'safe', ground: 0x6b6735, road: 0x9a7d52, enemyCol: 0xeab308 },
+      { id: 'se', name: 'Zakázaná Pustatina', gx: 1, gz: 1, tier: 'T3', danger: 'red', ground: 0x44324a, road: 0x5e4d63, enemyCol: 0xc084fc }
+    ];
+
+    var WEAPONS = {
+      sword: { name: 'Železný meč', dmg: 22, cd: 0.45, range: 3.4, color: 0x93c5fd, q: 'X-Sek', e: 'Vírenie', r: 'Nebeský sek', price: 250 },
+      axe: { name: 'Bojová sekera', dmg: 28, cd: 0.58, range: 3.2, color: 0xf87171, q: 'Rozsek', e: 'Krvavá vlna', r: 'Kataklyzma', price: 320 },
+      spear: { name: 'Strieborná kopija', dmg: 24, cd: 0.48, range: 4.5, color: 0x67e8f9, q: 'Bodnutie', e: 'Výpad', r: 'Dážď oštepov', price: 340 },
+      dagger: { name: 'Tieňové dýky', dmg: 19, cd: 0.30, range: 2.8, color: 0xc084fc, q: 'Dvojrez', e: 'Tieňový skok', r: 'Smrtiaca búrka', price: 360 },
+      bow: { name: 'Lovecký luk', dmg: 23, cd: 0.46, range: 8.5, color: 0x4ade80, q: 'Šíp', e: 'Trojšíp', r: 'Salva', price: 350 },
+      firestaff: { name: 'Ohnivá palica', dmg: 30, cd: 0.62, range: 8.0, color: 0xfb923c, q: 'Fireball', e: 'Plamenný kruh', r: 'Meteor', price: 420 }
+    };
+
+    var ARMOR_SLOTS = {
+      helm: { name: 'Rytierska prilba', hp: 35, def: 8, bonus: '+1 HP/s regen', price: 220 },
+      chest: { name: 'Oceľový kyrys', hp: 70, def: 16, bonus: '+10% odolnosť', price: 340 },
+      boots: { name: 'Kožené čižmy', hp: 25, def: 6, bonus: '+12% rýchlosť', price: 180 }
+    };
+
+    var PERKS = [
+      { id: 'str1', name: 'Sila I', desc: '+10% DMG', cost: 2, type: 'dmg' },
+      { id: 'vit1', name: 'Vitalita I', desc: '+45 Max HP', cost: 2, type: 'hp' },
+      { id: 'def1', name: 'Železná koža', desc: '+12 Obrana', cost: 2, type: 'def' },
+      { id: 'cdr1', name: 'Rýchle ruky', desc: '-12% Cooldown', cost: 3, type: 'cdr' },
+      { id: 'crit1', name: 'Ostrostrelec', desc: '+12% Crit šanca', cost: 3, type: 'crit' },
+      { id: 'xp1', name: 'Rýchly študent', desc: '+25% XP zisk', cost: 3, type: 'xp' }
+    ];
+
+    var NAV_TABS = [
+      { id: 'map', label: 'Mapa', icon: '🗺️' },
+      { id: 'gear', label: 'Výbava', icon: '🛡️' },
+      { id: 'craft', label: 'Craft', icon: '🔨' },
+      { id: 'market', label: 'Trh', icon: '⚖️' },
+      { id: 'world', label: 'Svet', icon: '🌍' },
+      { id: 'casino', label: 'Kasíno', icon: '🃏' },
+      { id: 'quests', label: 'Questy', icon: '📜' },
+      { id: 'perks', label: 'Perky', icon: '✨' },
+      { id: 'chests', label: 'Truhlice', icon: '🎁' }
+    ];
+
+    // =========================================================================
+    // RUNTIME STATE
+    // =========================================================================
+    var currentUser = null;
+    var activeTab = 'map';
+    var soundOn = true;
+    var state = null;
+    var bjState = { active: false, deck: [], player: [], dealer: [], bet: 1000, msg: 'Zadaj stávku a stlač Rozdať!' };
+
+    function defaultState(username) {
+      var admin = isAdminUser(username);
+      return {
+        silver: admin ? 999999999 : 500,
+        diamonds: admin ? 999999 : 20,
+        perkPoints: admin ? 500 : 0,
+        lv: 1,
+        xp: 0,
+        xpNeed: 100,
+        hp: 140,
+        potions: 5,
+        weapon: 'sword',
+        weaponLv: 1,
+        weaponRarity: 'rare',
+        armor: { helm: { lv: 1, rarity: 'common' }, chest: { lv: 1, rarity: 'uncommon' }, boots: { lv: 1, rarity: 'common' } },
+        perks: {},
+        res: { wood: 40, stone: 35, ore: 30, herb: 15, fish: 10 },
+        quests: [
+          { id: 'q1', text: 'Poraz 4 banditov', goal: 4, prog: 0, reward: 2500, xp: 80, claimed: false },
+          { id: 'q2', text: 'Vyhraj 1 hru Blackjacku', goal: 1, prog: 0, reward: 3000, xp: 70, claimed: false },
+          { id: 'q3', text: 'Vyrob alebo vylepši 1 predmet', goal: 1, prog: 0, reward: 2000, xp: 60, claimed: false },
+          { id: 'q4', text: 'Preskúmaj 2 zóny', goal: 2, prog: 1, reward: 1800, xp: 50, claimed: false },
+          { id: 'q5', text: 'Otvor 1 truhlicu', goal: 1, prog: 0, reward: 4000, xp: 90, claimed: false }
+        ],
+        appearance: {
+          name: username || 'Hrdina',
+          gender: 'male',
+          build: 'normal',
+          skin: SKIN_COLORS[1],
+          hairStyle: 0,
+          hairColor: HAIR_COLORS[1],
+          eyeColor: EYE_COLORS[0]
+        }
+      };
+    }
+
+    function fmtNum(n) {
+      n = Math.floor(Number(n) || 0);
+      if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden-view');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () { t.classList.add('hidden-view'); }, 2200);
+    }
+
+    function getAccounts() {
+      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setAccounts(acc) {
+      try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(acc)); } catch (e) {}
+    }
+    function saveState() {
+      if (!currentUser || !state) return;
+      try { localStorage.setItem(SAVE_PREFIX + currentUser.toLowerCase(), JSON.stringify(state)); } catch (e) {}
+    }
+    function loadUserState(username) {
+      var raw = null;
+      try { raw = localStorage.getItem(SAVE_PREFIX + username.toLowerCase()); } catch (e) {}
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          state = Object.assign(defaultState(username), parsed);
+          state.appearance = Object.assign(defaultState(username).appearance, parsed.appearance || {});
+          state.appearance.name = username;
+          return;
+        } catch (e) {}
+      }
+      state = defaultState(username);
+      saveState();
+    }
+
+    function getStats() {
+      var w = WEAPONS[state.weapon] || WEAPONS.sword;
+      var wR = RARITIES[state.weaponRarity] || RARITIES.common;
+      var dmgBonus = state.perks.str1 ? 1.1 : 1.0;
+      var hpBonus = state.perks.vit1 ? 45 : 0;
+      var defBonus = state.perks.def1 ? 12 : 0;
+      var maxHp = 120 + (state.lv - 1) * 20 + hpBonus;
+      var def = defBonus;
+      ['helm', 'chest', 'boots'].forEach(function (k) {
+        var a = state.armor[k] || { lv: 1, rarity: 'common' };
+        var rM = (RARITIES[a.rarity] || RARITIES.common).mult;
+        maxHp += Math.round(ARMOR_SLOTS[k].hp * (1 + (a.lv - 1) * 0.25) * rM);
+        def += Math.round(ARMOR_SLOTS[k].def * (1 + (a.lv - 1) * 0.25) * rM);
+      });
+      var dmg = Math.round(w.dmg * (1 + (state.weaponLv - 1) * 0.25) * wR.mult * dmgBonus + (state.lv - 1) * 4);
+      var cd = w.cd * (state.perks.cdr1 ? 0.88 : 1.0);
+      var ip = Math.round(100 + state.weaponLv * 18 + (state.lv - 1) * 6 + def);
+      return { maxHp: maxHp, def: def, dmg: dmg, cd: cd, range: w.range, ip: ip };
+    }
+
+    function gainXp(amount) {
+      var mult = state.perks.xp1 ? 1.25 : 1.0;
+      state.xp += Math.round(amount * mult);
+      while (state.xp >= state.xpNeed) {
+        state.xp -= state.xpNeed;
+        state.lv += 1;
+        state.xpNeed = Math.round(100 * Math.pow(1.22, state.lv - 1));
+        state.perkPoints += 3;
+        var st = getStats();
+        state.hp = st.maxHp;
+        var b = document.getElementById('levelup-banner');
+        var bt = document.getElementById('levelup-text');
+        if (b && bt) {
+          bt.textContent = 'Úroveň ' + state.lv;
+          b.classList.remove('hidden-view');
+          setTimeout(function () { b.classList.add('hidden-view'); }, 2400);
+        }
+        spawnRingVfx(playerPos.x, playerPos.z, 0xfbbf24, 4.2);
+      }
+      updateHud();
+      saveState();
+    }
+
+    function addQuestProg(id, n) {
+      var q = state.quests.find(function (x) { return x.id === id; });
+      if (q && !q.claimed) {
+        q.prog = Math.min(q.goal, q.prog + (n || 1));
+        updateHud();
+      }
+    }
+
+    function getCurrentZone() {
+      var gx = Math.max(-1, Math.min(1, Math.round(playerPos.x / 120)));
+      var gz = Math.max(-1, Math.min(1, Math.round(playerPos.z / 120)));
+      return ZONES.find(function (z) { return z.gx === gx && z.gz === gz; }) || ZONES[4];
+    }
+
+    // =========================================================================
+    // 3D SVG ICONS FOR ALBION SLOTS
+    // =========================================================================
+    function getItemSvg(key) {
+      var icons = {
+        sword: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M46 10 L54 18 L24 48 L16 40 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M12 40 L24 52" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><path d="M10 54 L18 46" stroke="#78350f" stroke-width="5" stroke-linecap="round"/></svg>',
+        axe: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><rect x="29" y="14" width="6" height="42" rx="2" fill="#92400e"/><path d="M32 14 C48 12, 54 24, 44 34 L32 28 Z" fill="#94a3b8" stroke="#334155" stroke-width="2"/><path d="M32 14 C16 12, 10 24, 20 34 L32 28 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2"/></svg>',
+        spear: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><line x1="14" y1="54" x2="46" y2="20" stroke="#78350f" stroke-width="4"/><polygon points="44,12 56,8 50,24 40,18" fill="#67e8f9" stroke="#0e7490" stroke-width="2"/></svg>',
+        dagger: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><polygon points="18,46 42,14 48,20 26,48" fill="#d8b4fe" stroke="#6b21a8" stroke-width="2"/><line x1="14" y1="42" x2="26" y2="52" stroke="#a855f7" stroke-width="4"/></svg>',
+        bow: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M22 10 Q50 32 22 54" fill="none" stroke="#92400e" stroke-width="5"/><line x1="22" y1="10" x2="22" y2="54" stroke="#e2e8f0" stroke-width="2"/><line x1="14" y1="32" x2="50" y2="32" stroke="#4ade80" stroke-width="3"/></svg>',
+        firestaff: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><line x1="22" y1="54" x2="40" y2="22" stroke="#78350f" stroke-width="5"/><circle cx="42" cy="18" r="9" fill="#fb923c" stroke="#fef08a" stroke-width="2"/></svg>',
+        helm: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M16 40 V26 A16 16 0 0 1 48 26 V40 L40 48 H24 Z" fill="#94a3b8" stroke="#334155" stroke-width="2"/><rect x="20" y="28" width="24" height="6" rx="2" fill="#0f172a"/></svg>',
+        chest: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M18 14 L26 20 H38 L46 14 L52 24 L46 30 V50 H18 V30 L12 24 Z" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/><path d="M26 28 H38 V42 H26 Z" fill="#334155"/></svg>',
+        boots: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M20 14 H34 V38 H46 V50 H20 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/></svg>',
+        wood: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><rect x="12" y="24" width="40" height="16" rx="6" fill="#92400e" stroke="#451a03" stroke-width="2"/><circle cx="16" cy="32" r="5" fill="#d97706"/></svg>',
+        stone: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><polygon points="14,44 22,18 44,16 52,38 36,50" fill="#94a3b8" stroke="#334155" stroke-width="2"/></svg>',
+        ore: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><polygon points="16,46 28,14 48,22 50,44 30,52" fill="#475569" stroke="#38bdf8" stroke-width="2"/><circle cx="32" cy="30" r="5" fill="#7dd3fc"/></svg>',
+        herb: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><path d="M32 50 Q32 28 18 22 Q32 16 32 32 Q32 16 46 22 Q32 28 32 50" fill="#22c55e" stroke="#14532d" stroke-width="2"/></svg>',
+        fish: '<svg viewBox="0 0 64 64" class="w-3/4 h-3/4"><ellipse cx="30" cy="32" rx="18" ry="11" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><polygon points="46,32 56,22 56,42" fill="#0ea5e9"/></svg>'
+      };
+      return icons[key] || icons.sword;
+    }
+
+    function renderAlbionSlot(key, badge, rarityKey, sizePx, clickAttr) {
+      var r = RARITIES[rarityKey] || RARITIES.common;
+      var s = sizePx || 54;
+      return '<div ' + (clickAttr || '') + ' class="albion-slot" style="width:' + s + 'px;height:' + s + 'px;background:' + r.bg + ';border-color:' + r.color + ';">' +
+        getItemSvg(key) +
+        (badge ? '<span class="albion-badge">' + badge + '</span>' : '') +
+      '</div>';
+    }
+
+    // =========================================================================
+    // THREE.JS CHARACTER BUILDER (USED IN BOTH GAME & CREATOR PREVIEW)
+    // =========================================================================
+    function buildHairMesh(styleIdx, colorHex) {
+      var g = new THREE.Group();
+      var mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 });
+      if (styleIdx === 0) { // Short classic
+        var top = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.68), mat);
+        top.position.set(0, 0.34, -0.02); g.add(top);
+      } else if (styleIdx === 1) { // Spiky
+        for (var i = -1; i <= 1; i++) {
+          var sp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 5), mat);
+          sp.position.set(i * 0.2, 0.44, 0); g.add(sp);
+        }
+      } else if (styleIdx === 2) { // Long back
+        var cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.2, 0.7), mat);
+        cap.position.set(0, 0.34, -0.03); g.add(cap);
+        var back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.2), mat);
+        back.position.set(0, 0.0, -0.32); g.add(back);
+      } else if (styleIdx === 3) { // Mohawk
+        var mk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.72), mat);
+        mk.position.set(0, 0.42, -0.02); g.add(mk);
+      } else { // Ponytail
+        var cap2 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.68), mat);
+        cap2.position.set(0, 0.34, -0.02); g.add(cap2);
+        var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.06, 0.56, 6), mat);
+        tail.position.set(0, 0.05, -0.44); tail.rotation.x = 0.55; g.add(tail);
+      }
+      return g;
+    }
+
+    function createCustomCharacterRig(withWeapon) {
+      var root = new THREE.Group();
+      var body = new THREE.Group();
+      root.add(body);
+
+      var torsoMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5, metalness: 0.25 });
+      var legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      var skinMat = new THREE.MeshStandardMaterial({ color: 0xecc09f, roughness: 0.6 });
+      var eyeMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1e40af, emissiveIntensity: 0.25 });
+
+      var torso = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.96, 0.5), torsoMat);
+      torso.position.y = 1.15; torso.castShadow = true; body.add(torso);
+
+      var cape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.05, 0.08), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.8 }));
+      cape.position.set(0, 1.05, -0.3); cape.rotation.x = 0.14; cape.castShadow = true; body.add(cape);
+
+      var headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.98, 0);
+      var head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), skinMat);
+      head.castShadow = true; headGroup.add(head);
+
+      var eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.06), eyeMat);
+      eyeL.position.set(-0.14, 0.04, 0.31);
+      var eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.06), eyeMat);
+      eyeR.position.set(0.14, 0.04, 0.31);
+      headGroup.add(eyeL, eyeR);
+
+      var hairHolder = new THREE.Group();
+      headGroup.add(hairHolder);
+      body.add(headGroup);
+
+      var armL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.26), skinMat);
+      armL.position.set(-0.58, 1.15, 0); armL.castShadow = true;
+      var armRGroup = new THREE.Group();
+      armRGroup.position.set(0.58, 1.42, 0);
+      var armR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.26), skinMat);
+      armR.position.set(0, -0.27, 0); armR.castShadow = true; armRGroup.add(armR);
+      body.add(armL, armRGroup);
+
+      var legL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.68, 0.32), legMat);
+      legL.position.set(-0.22, 0.34, 0); legL.castShadow = true;
+      var legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.68, 0.32), legMat);
+      legR.position.set(0.22, 0.34, 0); legR.castShadow = true;
+      body.add(legL, legR);
+
+      var weaponHolder = new THREE.Group();
+      weaponHolder.position.set(0, -0.58, 0.18);
+      armRGroup.add(weaponHolder);
+
+      root.userData = { body: body, torso: torso, torsoMat: torsoMat, skinMat: skinMat, eyeMat: eyeMat, hairHolder: hairHolder, armL: armL, armRGroup: armRGroup, legL: legL, legR: legR, weaponHolder: weaponHolder, withWeapon: !!withWeapon };
+      return root;
+    }
+
+    function applyAppearanceToRig(rig, ap) {
+      if (!rig || !rig.userData || !ap) return;
+      var u = rig.userData;
+      var b = BUILD_OPTS.find(function (x) { return x.key === ap.build; }) || BUILD_OPTS[1];
+      var gScale = ap.gender === 'female' ? 0.94 : 1.0;
+      u.body.scale.set(b.sx * gScale, b.sy, b.sz * gScale);
+      u.torsoMat.color.setHex(ap.gender === 'female' ? 0x6366f1 : 0x2563eb);
+      u.skinMat.color.set(ap.skin || SKIN_COLORS[1]);
+      u.eyeMat.color.set(ap.eyeColor || EYE_COLORS[0]);
+      u.eyeMat.emissive.set(ap.eyeColor || EYE_COLORS[0]);
+      while (u.hairHolder.children.length > 0) u.hairHolder.remove(u.hairHolder.children[0]);
+      u.hairHolder.add(buildHairMesh(ap.hairStyle || 0, ap.hairColor || HAIR_COLORS[1]));
+      if (u.withWeapon && state) attachWeaponMesh(u.weaponHolder, state.weapon);
+    }
+
+    function attachWeaponMesh(holder, wKey) {
+      while (holder.children.length > 0) holder.remove(holder.children[0]);
+      var w = WEAPONS[wKey] || WEAPONS.sword;
+      var mat = new THREE.MeshStandardMaterial({ color: w.color, metalness: 0.65, roughness: 0.25, emissive: w.color, emissiveIntensity: 0.15 });
+      var grip = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      grip.rotation.x = Math.PI / 2; holder.add(grip);
+      var blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, wKey === 'spear' ? 2.2 : 1.35), mat);
+      blade.position.z = wKey === 'spear' ? 1.1 : 0.78;
+      blade.castShadow = true; holder.add(blade);
+    }
+
+    // =========================================================================
+    // THREE.JS OPEN WORLD (3x3 ALBION-STYLE LOW-POLY)
+    // =========================================================================
+    var scene, camera, renderer, playerRig, playerPos = new THREE.Vector3(0, 0, 0);
+    var enemies = [], vfxList = [], worldProps = [];
+    var joyVec = { x: 0, y: 0 }, keysDown = {};
+    var lastTime = 0, walkPhase = 0, atkCooldown = 0, dashCooldown = 0, atkSwing = 0;
+    var creatorScene, creatorCamera, creatorRenderer, creatorRig;
+
+    function init3D() {
+      var canvas = document.getElementById('game-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8bb6d6);
+      scene.fog = new THREE.FogExp2(0x9bc0db, 0.0085);
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 280);
+      camera.position.set(0, 15, 16);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      var hemi = new THREE.HemisphereLight(0xdff0ff, 0x3b4d36, 0.95);
+      scene.add(hemi);
+      var sun = new THREE.DirectionalLight(0xfff4d6, 1.15);
+      sun.position.set(45, 75, 40);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.left = -65; sun.shadow.camera.right = 65;
+      sun.shadow.camera.top = 65; sun.shadow.camera.bottom = -65;
+      scene.add(sun);
+
+      buildWorld();
+
+      playerRig = createCustomCharacterRig(true);
+      applyAppearanceToRig(playerRig, state.appearance);
+      scene.add(playerRig);
+
+      spawnEnemiesForWorld();
+
+      window.addEventListener('resize', function () {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      });
+    }
+
+    function buildWorld() {
+      // 9 interconnected biome tiles (120x120 each -> 360x360 total)
+      ZONES.forEach(function (z) {
+        var tile = new THREE.Mesh(
+          new THREE.PlaneGeometry(120, 120),
+          new THREE.MeshStandardMaterial({ color: z.ground, roughness: 0.95 })
+        );
+        tile.rotation.x = -Math.PI / 2;
+        tile.position.set(z.gx * 120, 0, z.gz * 120);
+        tile.receiveShadow = true;
+        scene.add(tile);
+
+        // Roads
+        var roadMat = new THREE.MeshStandardMaterial({ color: z.road, roughness: 0.92 });
+        var rH = new THREE.Mesh(new THREE.PlaneGeometry(120, 6.2), roadMat);
+        rH.rotation.x = -Math.PI / 2; rH.position.set(z.gx * 120, 0.02, z.gz * 120); rH.receiveShadow = true;
+        var rV = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 120), roadMat);
+        rV.rotation.x = -Math.PI / 2; rV.position.set(z.gx * 120, 0.02, z.gz * 120); rV.receiveShadow = true;
+        scene.add(rH, rV);
+
+        // Trees & rocks around each zone
+        for (var i = 0; i < 16; i++) {
+          var ang = (i / 16) * Math.PI * 2;
+          var rad = 14 + (i % 4) * 11;
+          var px = z.gx * 120 + Math.cos(ang) * rad;
+          var pz = z.gz * 120 + Math.sin(ang) * rad;
+          if (i % 3 === 0) {
+            var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (i % 2) * 0.4, 0), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+            rock.position.set(px, 0.7, pz); rock.castShadow = true; rock.receiveShadow = true;
+            scene.add(rock);
+          } else {
+            var tr = new THREE.Group();
+            var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x5c3a21 }));
+            trunk.position.y = 1.1; trunk.castShadow = true;
+            var crown = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.8, 7), new THREE.MeshStandardMaterial({ color: 0x264e2b, roughness: 0.85 }));
+            crown.position.y = 3.6; crown.castShadow = true;
+            tr.add(trunk, crown);
+            tr.position.set(px, 0, pz);
+            scene.add(tr);
+            worldProps.push(tr);
+          }
+        }
+      });
+
+      // Extraction Gate near origin
+      var gate = new THREE.Group();
+      var stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+      var p1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.6, 1.1), stoneMat); p1.position.set(-2.1, 2.3, 0); p1.castShadow = true;
+      var p2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.6, 1.1), stoneMat); p2.position.set(2.1, 2.3, 0); p2.castShadow = true;
+      var top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.9, 1.3), stoneMat); top.position.set(0, 4.7, 0); top.castShadow = true;
+      var glow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.0), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4, side: THREE.DoubleSide }));
+      glow.position.set(0, 2.1, 0);
+      gate.add(p1, p2, top, glow);
+      gate.position.set(0, 0, -14);
+      scene.add(gate);
+
+      // Campfire
+      var fire = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+      fire.position.set(6, 0.45, 4);
+      scene.add(fire);
+      var fLight = new THREE.PointLight(0xf97316, 1.4, 14);
+      fLight.position.set(6, 1.6, 4);
+      scene.add(fLight);
+
+      // Pond & wooden fishing pier
+      var pond = new THREE.Mesh(new THREE.CircleGeometry(6.5, 18), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.35 }));
+      pond.rotation.x = -Math.PI / 2; pond.position.set(-14, 0.04, 8);
+      scene.add(pond);
+      var pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.25, 5.2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      pier.position.set(-9.5, 0.2, 8); pier.rotation.y = Math.PI / 2; pier.castShadow = true;
+      scene.add(pier);
+    }
+
+    function spawnEnemiesForWorld() {
+      ZONES.forEach(function (z) {
+        for (var i = 0; i < 4; i++) {
+          var ang = Math.random() * Math.PI * 2;
+          var dist = 10 + Math.random() * 24;
+          var ex = z.gx * 120 + Math.cos(ang) * dist;
+          var ez = z.gz * 120 + Math.sin(ang) * dist;
+          if (Math.hypot(ex, ez) < 9) ex += 12;
+          var g = new THREE.Group();
+          var body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.52), new THREE.MeshStandardMaterial({ color: z.enemyCol, roughness: 0.6 }));
+          body.position.y = 1.05; body.castShadow = true;
+          var head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          head.position.y = 1.85; head.castShadow = true;
+          var eye = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.06), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          eye.position.set(0, 1.88, 0.28);
+          var hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.18), new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }));
+          hpBg.position.y = 2.55;
+          var hpFg = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 0.12), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+          hpFg.position.set(0, 2.55, 0.01);
+          g.add(body, head, eye, hpBg, hpFg);
+          g.position.set(ex, 0, ez);
+          scene.add(g);
+          var maxHp = z.danger === 'red' ? 140 : (z.danger === 'yellow' ? 95 : 65);
+          enemies.push({ mesh: g, hpFg: hpFg, hp: maxHp, maxHp: maxHp, zone: z, homeX: ex, homeZ: ez, atkCd: 0, respawn: 0 });
+        }
+      });
+    }
+
+    function spawnRingVfx(x, z, colorHex, maxR) {
+      var m = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.65, 24),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.18, z);
+      scene.add(m);
+      vfxList.push({ mesh: m, life: 0.38, maxLife: 0.38, maxR: maxR || 3.4 });
+    }
+
+    function floatText(worldPos, txt, color) {
+      if (!camera) return;
+      var v = worldPos.clone().project(camera);
+      var sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+      var sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      var el = document.createElement('div');
+      el.className = 'dmg-float';
+      el.style.left = sx + 'px';
+      el.style.top = sy + 'px';
+      el.style.color = color || '#fde68a';
+      el.textContent = txt;
+      document.body.appendChild(el);
+      setTimeout(function () { el.remove(); }, 860);
+    }
+
+    function performAttack(mult, radius, vfxColor) {
+      var st = getStats();
+      atkSwing = 0.25;
+      spawnRingVfx(playerPos.x, playerPos.z, vfxColor || (WEAPONS[state.weapon] || WEAPONS.sword).color, radius || st.range);
+      var hit = 0;
+      enemies.forEach(function (e) {
+        if (e.respawn > 0) return;
+        var d = Math.hypot(e.mesh.position.x - playerPos.x, e.mesh.position.z - playerPos.z);
+        if (d <= (radius || st.range) + 1.0) {
+          var dmg = Math.round(st.dmg * (mult || 1.0) * (0.9 + Math.random() * 0.2));
+          e.hp -= dmg;
+          hit++;
+          floatText(new THREE.Vector3(e.mesh.position.x, 2.7, e.mesh.position.z), '-' + dmg, mult > 1.2 ? '#f472b6' : '#fde68a');
+          if (e.hp <= 0) {
+            e.respawn = 6.5;
+            e.mesh.visible = false;
+            var goldDrop = e.zone.danger === 'red' ? 350 : (e.zone.danger === 'yellow' ? 180 : 90);
+            state.silver += goldDrop;
+            gainXp(e.zone.danger === 'red' ? 55 : (e.zone.danger === 'yellow' ? 35 : 22));
+            addQuestProg('q1', 1);
+          } else {
+            e.hpFg.scale.x = Math.max(0.01, e.hp / e.maxHp);
+          }
+        }
+      });
+      if (hit === 0) {
+        // small forward pulse visual
+      }
+      updateHud();
+    }
+
+    function updateRadar() {
+      var cv = document.getElementById('radar-canvas');
+      if (!cv) return;
+      var ctx = cv.getContext('2d');
+      var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(10,16,30,0.92)';
+      ctx.beginPath(); ctx.arc(cx, cy, cx - 1, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.beginPath(); ctx.arc(cx, cy, cx * 0.5, 0, Math.PI * 2); ctx.stroke();
+
+      enemies.forEach(function (e) {
+        if (e.respawn > 0) return;
+        var dx = (e.mesh.position.x - playerPos.x) * 1.1;
+        var dz = (e.mesh.position.z - playerPos.z) * 1.1;
+        if (Math.hypot(dx, dz) < cx - 5) {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(cx + dx, cy + dz, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // Extraction gate
+      var gx = (0 - playerPos.x) * 1.1, gz = (-14 - playerPos.z) * 1.1;
+      if (Math.hypot(gx, gz) < cx - 5) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(cx + gx, cy + gz, 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Player dot
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+
+      var gd = document.getElementById('hud-gate-dist');
+      if (gd) gd.textContent = 'Brána: ' + Math.round(Math.hypot(playerPos.x, playerPos.z + 14)) + 'm';
+    }
+
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      if (!scene || !camera || !renderer || !playerRig || !state) return;
+      var dt = Math.min(0.05, (ts - (lastTime || ts)) / 1000);
+      lastTime = ts;
+
+      if (atkCooldown > 0) atkCooldown -= dt;
+      if (dashCooldown > 0) dashCooldown -= dt;
+
+      var mx = joyVec.x, mz = joyVec.y;
+      if (keysDown.w || keysDown.arrowup) mz -= 1;
+      if (keysDown.s || keysDown.arrowdown) mz += 1;
+      if (keysDown.a || keysDown.arrowleft) mx -= 1;
+      if (keysDown.d || keysDown.arrowright) mx += 1;
+      var len = Math.hypot(mx, mz);
+      var moving = len > 0.08 && activeTab === 'map';
+      if (moving) {
+        mx /= Math.max(1, len); mz /= Math.max(1, len);
+        var spd = 11.5;
+        playerPos.x = Math.max(-175, Math.min(175, playerPos.x + mx * spd * dt));
+        playerPos.z = Math.max(-175, Math.min(175, playerPos.z + mz * spd * dt));
+        playerRig.rotation.y = Math.atan2(mx, mz);
+        walkPhase += dt * 11;
+        playerRig.userData.legL.rotation.x = Math.sin(walkPhase) * 0.55;
+        playerRig.userData.legR.rotation.x = -Math.sin(walkPhase) * 0.55;
+      } else {
+        playerRig.userData.legL.rotation.x *= 0.85;
+        playerRig.userData.legR.rotation.x *= 0.85;
+      }
+
+      if (atkSwing > 0) {
+        atkSwing -= dt;
+        playerRig.userData.armRGroup.rotation.x = -Math.sin(atkSwing * 14) * 1.4;
+      } else {
+        playerRig.userData.armRGroup.rotation.x *= 0.8;
+      }
+
+      playerRig.position.copy(playerPos);
+      camera.position.lerp(new THREE.Vector3(playerPos.x, 14.5, playerPos.z + 15.5), 0.12);
+      camera.lookAt(playerPos.x, 1.0, playerPos.z);
+
+      // Update enemies
+      enemies.forEach(function (e) {
+        if (e.respawn > 0) {
+          e.respawn -= dt;
+          if (e.respawn <= 0) {
+            e.hp = e.maxHp;
+            e.hpFg.scale.x = 1;
+            e.mesh.position.set(e.homeX, 0, e.homeZ);
+            e.mesh.visible = true;
+          }
+          return;
+        }
+        e.hpFg.lookAt(camera.position);
+        var dx = playerPos.x - e.mesh.position.x, dz = playerPos.z - e.mesh.position.z;
+        var dist = Math.hypot(dx, dz);
+        if (dist < 14 && dist > 2.2) {
+          e.mesh.position.x += (dx / dist) * 4.2 * dt;
+          e.mesh.position.z += (dz / dist) * 4.2 * dt;
+          e.mesh.rotation.y = Math.atan2(dx, dz);
+        } else if (dist <= 2.2 && e.atkCd <= 0 && activeTab === 'map') {
+          e.atkCd = 1.3;
+          var st = getStats();
+          var raw = e.zone.danger === 'red' ? 18 : (e.zone.danger === 'yellow' ? 12 : 7);
+          var taken = Math.max(2, Math.round(raw * (100 / (100 + st.def))));
+          state.hp = Math.max(0, state.hp - taken);
+          if (state.hp <= 0) {
+            state.hp = st.maxHp;
+            playerPos.set(0, 0, 0);
+            showToast('Padol si! Návrat do Zeleného Údolia.');
+          }
+          updateHud();
+        }
+        if (e.atkCd > 0) e.atkCd -= dt;
+      });
+
+      // Update VFX
+      for (var i = vfxList.length - 1; i >= 0; i--) {
+        var v = vfxList[i];
+        v.life -= dt;
+        var t = 1 - v.life / v.maxLife;
+        var sc = 1 + t * v.maxR;
+        v.mesh.scale.set(sc, sc, 1);
+        v.mesh.material.opacity = Math.max(0, (1 - t) * 0.9);
+        if (v.life <= 0) {
+          scene.remove(v.mesh);
+          vfxList.splice(i, 1);
+        }
+      }
+
+      updateRadar();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // UI: HUD, NAV, TABS, ITEM DETAIL MODAL
+    // =========================================================================
+    function updateHud() {
+      if (!state) return;
+      var st = getStats();
+      state.hp = Math.min(state.hp, st.maxHp);
+      var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+      setTxt('hdr-gold', fmtNum(state.silver));
+      setTxt('hdr-dia', fmtNum(state.diamonds));
+      setTxt('hdr-ip', st.ip);
+      setTxt('hdr-zone', getCurrentZone().name);
+      setTxt('hdr-player-name', (state.appearance && state.appearance.name) || 'Hrdina');
+      setTxt('hud-hp-text', Math.round(state.hp) + ' / ' + st.maxHp);
+      var hpBar = document.getElementById('hud-hp-bar');
+      if (hpBar) hpBar.style.width = Math.max(0, Math.min(100, (state.hp / st.maxHp) * 100)) + '%';
+      setTxt('hud-lv', 'Lv ' + state.lv);
+      setTxt('hud-xp-text', 'XP ' + state.xp + '/' + state.xpNeed);
+      var xpBar = document.getElementById('hud-xp-bar');
+      if (xpBar) xpBar.style.width = Math.max(0, Math.min(100, (state.xp / state.xpNeed) * 100)) + '%';
+      setTxt('lbl-pot', state.potions);
+
+      var w = WEAPONS[state.weapon] || WEAPONS.sword;
+      setTxt('lbl-q', w.q.slice(0, 7));
+      setTxt('lbl-e', w.e.slice(0, 7));
+      setTxt('lbl-r', w.r.slice(0, 7));
+
+      var done = state.quests.filter(function (q) { return q.claimed || q.prog >= q.goal; }).length;
+      var activeQ = state.quests.find(function (q) { return !q.claimed; }) || state.quests[0];
+      setTxt('hud-q-title', '📜 Denné ' + done + '/5');
+      setTxt('hud-q-prog', activeQ.prog + '/' + activeQ.goal);
+      setTxt('hud-q-desc', activeQ.text);
+
+      var cheatBtn = document.getElementById('btn-cheat');
+      if (cheatBtn) {
+        if (isAdminUser(currentUser)) cheatBtn.classList.remove('hidden-view');
+        else cheatBtn.classList.add('hidden-view');
+      }
+    }
+
+    function openItemDetail(type, key, lv, rarityKey) {
+      var modal = document.getElementById('item-detail-modal');
+      var card = document.getElementById('item-detail-card');
+      if (!modal || !card) return;
+      var r = RARITIES[rarityKey] || RARITIES.common;
+      var html = '';
+      if (type === 'weapon') {
+        var w = WEAPONS[key] || WEAPONS.sword;
+        var dmg = Math.round(w.dmg * (1 + (lv - 1) * 0.25) * r.mult);
+        var dps = (dmg / w.cd).toFixed(1);
+        var ip = Math.round(100 + lv * 22 * r.mult);
+        var price = Math.round(w.price * lv * r.mult);
+        html =
+          '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="text-base font-black text-white">' + w.name + '</div>' +
+              '<div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + ' • IP ' + ip + '</div>' +
+              '<div class="text-xs text-amber-300 font-bold mt-0.5">Trh: ~' + fmtNum(price) + ' 🪙</div>' +
+            '</div>' +
+            '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2 mt-4 text-xs">' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Damage</div><div class="text-base font-black text-rose-400">' + dmg + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">DPS</div><div class="text-base font-black text-amber-300">' + dps + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Cooldown</div><div class="text-sm font-black text-sky-300">' + w.cd.toFixed(2) + 's</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Dosah</div><div class="text-sm font-black text-emerald-300">' + w.range + 'm</div></div>' +
+          '</div>' +
+          '<div class="mt-3 p-3 rounded-xl bg-slate-900/80 border border-slate-700/50 text-xs space-y-1.5">' +
+            '<div class="font-extrabold text-indigo-300">Kúzla zbrane</div>' +
+            '<div><span class="font-black text-indigo-400">Q — ' + w.q + ':</span> ' + Math.round(dmg * 1.45) + ' DMG</div>' +
+            '<div><span class="font-black text-rose-400">E — ' + w.e + ':</span> ' + Math.round(dmg * 1.85) + ' AoE DMG</div>' +
+            '<div><span class="font-black text-fuchsia-400">R — ' + w.r + ':</span> ' + Math.round(dmg * 2.6) + ' Ult DMG</div>' +
+          '</div>';
+      } else {
+        var a = ARMOR_SLOTS[key] || ARMOR_SLOTS.chest;
+        var hp = Math.round(a.hp * (1 + (lv - 1) * 0.25) * r.mult);
+        var def = Math.round(a.def * (1 + (lv - 1) * 0.25) * r.mult);
+        var red = Math.round((def / (def + 100)) * 100);
+        var ipA = Math.round(95 + lv * 20 * r.mult);
+        var priceA = Math.round(a.price * lv * r.mult);
+        html =
+          '<div class="flex items-center gap-3">' + renderAlbionSlot(key, 'Lv' + lv, rarityKey, 64) +
+            '<div class="flex-1 min-w-0">' +
+              '<div class="text-base font-black text-white">' + a.name + '</div>' +
+              '<div class="text-xs font-bold" style="color:' + r.color + '">' + r.name + ' • IP ' + ipA + '</div>' +
+              '<div class="text-xs text-amber-300 font-bold mt-0.5">Trh: ~' + fmtNum(priceA) + ' 🪙</div>' +
+            '</div>' +
+            '<button id="btn-close-detail" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2 mt-4 text-xs">' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Bonus HP</div><div class="text-base font-black text-emerald-400">+' + hp + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60"><div class="text-slate-400">Obrana</div><div class="text-base font-black text-sky-300">+' + def + '</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 col-span-2"><div class="text-slate-400">Redukcia poškodenia</div><div class="text-sm font-black text-amber-300">Pohltí približne ' + red + '% damage</div></div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/60 col-span-2"><div class="text-slate-400">Pasívny bonus</div><div class="text-sm font-bold text-indigo-300">' + a.bonus + '</div></div>' +
+          '</div>';
+      }
+      card.innerHTML = html;
+      modal.classList.remove('hidden-view');
+      var cb = document.getElementById('btn-close-detail');
+      if (cb) cb.onclick = function () { modal.classList.add('hidden-view'); };
+    }
+
+    function renderNav() {
+      var nav = document.getElementById('bottom-nav');
+      if (!nav) return;
+      nav.innerHTML = NAV_TABS.map(function (t) {
+        return '<button data-tab="' + t.id + '" class="nav-btn ' + (activeTab === t.id ? 'active' : '') + '">' +
+          '<span class="text-lg leading-none">' + t.icon + '</span>' +
+          '<span class="mt-0.5">' + t.label + '</span>' +
+        '</button>';
+      }).join('');
+      nav.querySelectorAll('button').forEach(function (btn) {
+        btn.onclick = function () {
+          activeTab = btn.getAttribute('data-tab');
+          renderNav();
+          renderActiveTab();
+        };
+      });
+    }
+
+    function renderActiveTab() {
+      var panel = document.getElementById('tab-panel');
+      var hud = document.getElementById('hud');
+      var ctrl = document.getElementById('controls');
+      if (activeTab === 'map') {
+        panel.classList.add('hidden-view');
+        hud.classList.remove('hidden-view');
+        ctrl.classList.remove('hidden-view');
+        return;
+      }
+      panel.classList.remove('hidden-view');
+      hud.classList.add('hidden-view');
+      ctrl.classList.add('hidden-view');
+
+      if (activeTab === 'gear') renderGear(panel);
+      else if (activeTab === 'craft') renderCraft(panel);
+      else if (activeTab === 'market') renderMarket(panel);
+      else if (activeTab === 'world') renderWorldMap(panel);
+      else if (activeTab === 'casino') renderBlackjack(panel);
+      else if (activeTab === 'quests') renderQuests(panel);
+      else if (activeTab === 'perks') renderPerks(panel);
+      else if (activeTab === 'chests') renderChests(panel);
+    }
+
+    function renderGear(panel) {
+      var st = getStats();
+      var w = WEAPONS[state.weapon];
+      var html = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-sm font-black text-amber-300">Výbava • ' + state.appearance.name + ' (Lv ' + state.lv + ')</div>' +
+          '<div class="text-xs text-slate-300 mt-0.5">HP ' + st.maxHp + ' • DMG ' + st.dmg + ' • Obrana ' + st.def + ' • IP ' + st.ip + '</div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-xs font-extrabold text-slate-400 mb-2">Aktuálna zbraň (klikni na obrázok pre detail)</div>' +
+          '<div class="flex items-center gap-3">' +
+            renderAlbionSlot(state.weapon, 'Lv' + state.weaponLv, state.weaponRarity, 58, 'data-inspect="weapon:' + state.weapon + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
+            '<div class="flex-1"><div class="font-bold text-sm">' + w.name + '</div><div class="text-xs text-slate-400">Klikni na slot pre DPS & kúzla</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-xs font-extrabold text-slate-400 mb-2">Zmeniť zbraň</div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+            Object.keys(WEAPONS).map(function (k) {
+              var active = state.weapon === k;
+              return '<div class="p-2 rounded-xl bg-slate-900/90 border ' + (active ? 'border-amber-400' : 'border-slate-700/60') + ' flex items-center gap-2">' +
+                renderAlbionSlot(k, '', active ? state.weaponRarity : 'common', 44, 'data-inspect="weapon:' + k + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
+                '<div class="min-w-0 flex-1"><div class="text-xs font-bold truncate">' + WEAPONS[k].name + '</div>' +
+                '<button data-equip-w="' + k + '" class="mt-1 px-2 py-0.5 rounded bg-indigo-600 text-[10px] font-bold">' + (active ? 'Nasadené' : 'Nasadiť') + '</button></div></div>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-xs font-extrabold text-slate-400 mb-2">Brnenie (klikni na slot pre detail)</div>' +
+          '<div class="grid grid-cols-3 gap-2">' +
+            Object.keys(ARMOR_SLOTS).map(function (k) {
+              var a = state.armor[k];
+              return '<div class="p-2 rounded-xl bg-slate-900/85 border border-slate-700/60 flex flex-col items-center text-center">' +
+                renderAlbionSlot(k, 'Lv' + a.lv, a.rarity, 50, 'data-inspect="armor:' + k + ':' + a.lv + ':' + a.rarity + '"') +
+                '<div class="text-[11px] font-bold mt-1">' + ARMOR_SLOTS[k].name + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+      panel.innerHTML = html;
+      wireInspectClicks(panel);
+      panel.querySelectorAll('[data-equip-w]').forEach(function (b) {
+        b.onclick = function () {
+          state.weapon = b.getAttribute('data-equip-w');
+          if (playerRig) attachWeaponMesh(playerRig.userData.weaponHolder, state.weapon);
+          updateHud(); saveState(); renderGear(panel);
+        };
+      });
+    }
+
+    function renderCraft(panel) {
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-sm font-black text-amber-300">Kováčňa &amp; Craft (Albion štýl)</div>' +
+          '<div class="flex items-center gap-2 mt-2 flex-wrap">' +
+            renderAlbionSlot('wood', state.res.wood, 'common', 44) +
+            renderAlbionSlot('stone', state.res.stone, 'common', 44) +
+            renderAlbionSlot('ore', state.res.ore, 'rare', 44) +
+            renderAlbionSlot('herb', state.res.herb, 'uncommon', 44) +
+            renderAlbionSlot('fish', state.res.fish, 'uncommon', 44) +
+          '</div>' +
+        '</div>' +
+        '<div class="glass rounded-2xl p-3 space-y-2">' +
+          '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/60">' +
+            '<div class="flex items-center gap-2.5">' +
+              renderAlbionSlot(state.weapon, 'Lv' + state.weaponLv, state.weaponRarity, 50, 'data-inspect="weapon:' + state.weapon + ':' + state.weaponLv + ':' + state.weaponRarity + '"') +
+              '<div><div class="text-xs font-black">Vylepšiť zbraň</div><div class="text-[11px] text-amber-300">Cena: 500 🪙</div></div>' +
+            '</div>' +
+            '<button id="btn-up-w" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">Vylepšiť</button>' +
+          '</div>' +
+          Object.keys(ARMOR_SLOTS).map(function (k) {
+            var a = state.armor[k];
+            return '<div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-700/60">' +
+              '<div class="flex items-center gap-2.5">' +
+                renderAlbionSlot(k, 'Lv' + a.lv, a.rarity, 50, 'data-inspect="armor:' + k + ':' + a.lv + ':' + a.rarity + '"') +
+                '<div><div class="text-xs font-black">' + ARMOR_SLOTS[k].name + '</div><div class="text-[11px] text-amber-300">Cena: 400 🪙</div></div>' +
+              '</div>' +
+              '<button data-up-a="' + k + '" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">Vylepšiť</button>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+      wireInspectClicks(panel);
+      var bw = document.getElementById('btn-up-w');
+      if (bw) bw.onclick = function () {
+        if (state.silver < 500) return showToast('Málo goldov!');
+        state.silver -= 500; state.weaponLv += 1;
+        gainXp(35); addQuestProg('q3', 1); showToast('Zbraň vylepšená na Lv ' + state.weaponLv + '!');
+        renderCraft(panel);
+      };
+      panel.querySelectorAll('[data-up-a]').forEach(function (b) {
+        b.onclick = function () {
+          if (state.silver < 400) return showToast('Málo goldov!');
+          var k = b.getAttribute('data-up-a');
+          state.silver -= 400; state.armor[k].lv += 1;
+          gainXp(25); addQuestProg('q3', 1); showToast(ARMOR_SLOTS[k].name + ' vylepšená na Lv ' + state.armor[k].lv + '!');
+          renderCraft(panel);
+        };
+      });
+    }
+
+    function renderMarket(panel) {
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Trhovisko</div>' +
+        '<div class="glass rounded-2xl p-3 flex items-center justify-between">' +
+          '<div class="flex items-center gap-2.5">' + renderAlbionSlot('herb', '+3', 'uncommon', 48) +
+          '<div><div class="text-xs font-black">Liečivé elixíry (3×)</div><div class="text-[11px] text-amber-300">250 🪙</div></div></div>' +
+          '<button id="buy-pot" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">Kúpiť</button>' +
+        '</div>' +
+      '</div>';
+      document.getElementById('buy-pot').onclick = function () {
+        if (state.silver < 250) return showToast('Málo goldov!');
+        state.silver -= 250; state.potions += 3; updateHud(); saveState(); showToast('Kúpené +3 elixíry!');
+      };
+    }
+
+    function renderWorldMap(panel) {
+      var cur = getCurrentZone();
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3">' +
+          '<div class="text-sm font-black text-amber-300">Mapa celého sveta (Albion 3×3)</div>' +
+          '<div class="text-xs text-slate-300">Aktuálna zóna: <b>' + cur.name + '</b> • Klikni na zónu pre Fast Travel</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-2">' +
+          ZONES.map(function (z) {
+            var isCur = z.id === cur.id;
+            var bc = z.danger === 'red' ? 'border-rose-500' : (z.danger === 'yellow' ? 'border-amber-400' : 'border-emerald-400');
+            var bg = z.danger === 'red' ? 'bg-rose-950/70' : (z.danger === 'yellow' ? 'bg-amber-950/60' : 'bg-emerald-950/60');
+            return '<button data-ft="' + z.id + '" class="p-3 rounded-xl border-2 ' + bc + ' ' + bg + ' text-left relative">' +
+              '<div class="text-[10px] font-black text-slate-300">' + z.tier + (isCur ? ' • TU SI' : '') + '</div>' +
+              '<div class="text-xs font-black text-white mt-0.5 leading-tight">' + z.name + '</div>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+      panel.querySelectorAll('[data-ft]').forEach(function (b) {
+        b.onclick = function () {
+          var z = ZONES.find(function (x) { return x.id === b.getAttribute('data-ft'); });
+          if (!z) return;
+          playerPos.set(z.gx * 120, 0, z.gz * 120);
+          activeTab = 'map';
+          addQuestProg('q4', 1);
+          renderNav(); renderActiveTab(); updateHud();
+          showToast('Presun do: ' + z.name);
+        };
+      });
+    }
+
+    function bjVal(hand) {
+      var sum = 0, aces = 0;
+      hand.forEach(function (c) {
+        if (c === 'A') { sum += 11; aces++; }
+        else if (['J', 'Q', 'K'].indexOf(c) >= 0) sum += 10;
+        else sum += Number(c);
+      });
+      while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+      return sum;
+    }
+    function drawCard() {
+      var pool = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function renderBlackjack(panel) {
+      var pVal = bjVal(bjState.player);
+      var dVal = bjState.active ? bjVal([bjState.dealer[0]]) : bjVal(bjState.dealer);
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-4">' +
+          '<div class="flex items-center justify-between"><span class="text-base font-black text-amber-300">🃏 Blackjack 1v1</span><span class="text-xs font-bold text-slate-300">🪙 ' + fmtNum(state.silver) + '</span></div>' +
+          '<div class="mt-2 p-2.5 rounded-xl bg-slate-900/90 text-xs font-bold text-center text-amber-200">' + bjState.msg + '</div>' +
+          '<div class="grid grid-cols-2 gap-3 mt-3">' +
+            '<div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30"><div class="text-[11px] font-bold text-emerald-300">Bankár (' + dVal + ')</div><div class="text-lg font-black mt-1">' + (bjState.dealer.length ? (bjState.active ? bjState.dealer[0] + ' • ?' : bjState.dealer.join(' • ')) : '-') + '</div></div>' +
+            '<div class="p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/30"><div class="text-[11px] font-bold text-indigo-300">Ty (' + pVal + ')</div><div class="text-lg font-black mt-1">' + (bjState.player.length ? bjState.player.join(' • ') : '-') + '</div></div>' +
+          '</div>' +
+          '<div class="mt-3">' +
+            '<label class="block text-[11px] font-bold text-slate-300 mb-1">Vlastná stávka (bez limitu)</label>' +
+            '<input id="bj-bet-input" type="number" min="1" value="' + bjState.bet + '" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-black text-amber-300 outline-none" />' +
+            '<div class="grid grid-cols-5 gap-1 mt-2">' +
+              '<button data-bjadd="100" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+100</button>' +
+              '<button data-bjadd="1000" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+1K</button>' +
+              '<button data-bjadd="100000" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">+100K</button>' +
+              '<button id="bj-half" class="py-1.5 rounded-lg bg-slate-800 text-[10px] font-bold">1/2</button>' +
+              '<button id="bj-allin" class="py-1.5 rounded-lg bg-rose-700 text-[10px] font-black">ALL-IN</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-3 gap-2 mt-3">' +
+            '<button id="bj-deal" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Rozdať</button>' +
+            '<button id="bj-hit" class="py-2.5 rounded-xl bg-sky-600 text-white text-xs font-black" ' + (bjState.active ? '' : 'disabled style="opacity:.45"') + '>Hit</button>' +
+            '<button id="bj-stand" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black" ' + (bjState.active ? '' : 'disabled style="opacity:.45"') + '>Stand</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+      var inp = document.getElementById('bj-bet-input');
+      panel.querySelectorAll('[data-bjadd]').forEach(function (b) {
+        b.onclick = function () {
+          var v = Math.floor(Number(inp.value) || 0) + Number(b.getAttribute('data-bjadd'));
+          inp.value = v; bjState.bet = v;
+        };
+      });
+      document.getElementById('bj-half').onclick = function () {
+        var v = Math.max(1, Math.floor(state.silver / 2)); inp.value = v; bjState.bet = v;
+      };
+      document.getElementById('bj-allin').onclick = function () {
+        inp.value = state.silver; bjState.bet = state.silver;
+      };
+      document.getElementById('bj-deal').onclick = function () {
+        var bet = Math.floor(Number(inp.value));
+        if (!bet || bet < 1 || bet > state.silver) return showToast('Neplatná stávka!');
+        bjState.bet = bet;
+        state.silver -= bet;
+        bjState.player = [drawCard(), drawCard()];
+        bjState.dealer = [drawCard(), drawCard()];
+        bjState.active = true;
+        bjState.msg = 'Stávka ' + fmtNum(bet) + ' 🪙 — vyber Hit alebo Stand.';
+        if (bjVal(bjState.player) === 21) {
+          bjState.active = false;
+          var win = Math.round(bet * 2.5);
+          state.silver += win;
+          addQuestProg('q2', 1);
+          bjState.msg = 'BLACKJACK! Vyhral si ' + fmtNum(win) + ' 🪙!';
+        }
+        updateHud(); saveState(); renderBlackjack(panel);
+      };
+      document.getElementById('bj-hit').onclick = function () {
+        if (!bjState.active) return;
+        bjState.player.push(drawCard());
+        if (bjVal(bjState.player) > 21) {
+          bjState.active = false;
+          bjState.msg = 'Pretiahol si (' + bjVal(bjState.player) + ')! Prehra.';
+        }
+        renderBlackjack(panel);
+      };
+      document.getElementById('bj-stand').onclick = function () {
+        if (!bjState.active) return;
+        while (bjVal(bjState.dealer) < 17) bjState.dealer.push(drawCard());
+        var pv = bjVal(bjState.player), dv = bjVal(bjState.dealer);
+        bjState.active = false;
+        if (dv > 21 || pv > dv) {
+          state.silver += bjState.bet * 2;
+          addQuestProg('q2', 1);
+          bjState.msg = 'Výhra! Získal si ' + fmtNum(bjState.bet * 2) + ' 🪙!';
+        } else if (pv === dv) {
+          state.silver += bjState.bet;
+          bjState.msg = 'Remíza — vklad vrátený.';
+        } else {
+          bjState.msg = 'Bankár vyhral (' + dv + ' vs ' + pv + ').';
+        }
+        updateHud(); saveState(); renderBlackjack(panel);
+      };
+    }
+
+    function renderQuests(panel) {
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2.5">' +
+        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Denné Questy (všetkých 5 naraz)</div>' +
+        state.quests.map(function (q) {
+          var canClaim = q.prog >= q.goal && !q.claimed;
+          return '<div class="glass rounded-xl p-3 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="text-xs font-black text-white">' + q.text + '</div>' +
+              '<div class="text-[11px] text-amber-300">Odmena: ' + fmtNum(q.reward) + ' 🪙 • +' + q.xp + ' XP</div>' +
+              '<div class="w-full h-1.5 rounded-full bg-slate-900 mt-1 overflow-hidden"><div class="h-full bg-sky-400" style="width:' + Math.min(100, (q.prog / q.goal) * 100) + '%"></div></div>' +
+            '</div>' +
+            '<button data-claim="' + q.id + '" class="px-3 py-1.5 rounded-lg text-xs font-black ' + (q.claimed ? 'bg-slate-700 text-slate-400' : (canClaim ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300')) + '">' + (q.claimed ? 'Hotovo' : (canClaim ? 'Vyzdvihnúť' : q.prog + '/' + q.goal)) + '</button>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+      panel.querySelectorAll('[data-claim]').forEach(function (b) {
+        b.onclick = function () {
+          var q = state.quests.find(function (x) { return x.id === b.getAttribute('data-claim'); });
+          if (!q || q.claimed || q.prog < q.goal) return;
+          q.claimed = true; state.silver += q.reward; gainXp(q.xp);
+          showToast('Quest odmena vyzdvihnutá!'); renderQuests(panel);
+        };
+      });
+    }
+
+    function renderPerks(panel) {
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-2.5">' +
+        '<div class="glass rounded-2xl p-3 flex items-center justify-between"><span class="text-sm font-black text-amber-300">Perky postavy</span><span class="text-xs font-bold text-purple-300">Body: ' + state.perkPoints + '</span></div>' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          PERKS.map(function (p) {
+            var owned = !!state.perks[p.id];
+            return '<div class="glass rounded-xl p-3">' +
+              '<div class="text-xs font-black text-white">' + p.name + '</div>' +
+              '<div class="text-[11px] text-emerald-300 mt-0.5">' + p.desc + '</div>' +
+              '<button data-perk="' + p.id + '" class="w-full mt-2 py-1.5 rounded-lg text-xs font-black ' + (owned ? 'bg-emerald-700/60 text-emerald-200' : 'bg-purple-600 text-white') + '">' + (owned ? 'Odomknuté' : 'Kúpiť (' + p.cost + ')') + '</button>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+      panel.querySelectorAll('[data-perk]').forEach(function (b) {
+        b.onclick = function () {
+          var p = PERKS.find(function (x) { return x.id === b.getAttribute('data-perk'); });
+          if (!p || state.perks[p.id]) return;
+          if (state.perkPoints < p.cost) return showToast('Málo perk bodov!');
+          state.perkPoints -= p.cost; state.perks[p.id] = true;
+          updateHud(); saveState(); renderPerks(panel); showToast('Perk odomknutý: ' + p.name);
+        };
+      });
+    }
+
+    function renderChests(panel) {
+      panel.innerHTML = '<div class="max-w-lg mx-auto space-y-3">' +
+        '<div class="glass rounded-2xl p-3 text-sm font-black text-amber-300">Truhlice s odmenami</div>' +
+        '<div class="glass rounded-2xl p-4 flex items-center justify-between">' +
+          '<div><div class="text-sm font-black text-white">Kráľovská truhlica</div><div class="text-xs text-cyan-300">Cena: 50 💎 • Vysoká šanca na Epickú/Legendárnu výbavu</div></div>' +
+          '<button id="open-chest-btn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Otvoriť</button>' +
+        '</div>' +
+      '</div>';
+      document.getElementById('open-chest-btn').onclick = function () {
+        if (state.diamonds < 50) return showToast('Málo diamantov!');
+        state.diamonds -= 50;
+        var g = 2500 + Math.floor(Math.random() * 6000);
+        state.silver += g;
+        addQuestProg('q5', 1);
+        gainXp(60);
+        showToast('🎁 Truhlica dala +' + fmtNum(g) + ' 🪙 a +60 XP!');
+      };
+    }
+
+    function wireInspectClicks(root) {
+      root.querySelectorAll('[data-inspect]').forEach(function (el) {
+        el.onclick = function () {
+          var parts = el.getAttribute('data-inspect').split(':');
+          openItemDetail(parts[0], parts[1], Number(parts[2]) || 1, parts[3] || 'common');
+        };
+      });
+    }
+
+    // =========================================================================
+    // CONTROLS & AUTH / CHARACTER CREATOR
+    // =========================================================================
+    function bindControls() {
+      var base = document.getElementById('joystick-base');
+      var knob = document.getElementById('joystick-knob');
+      var activeId = null;
+      var moveJoy = function (cx, cy) {
+        var r = base.getBoundingClientRect();
+        var dx = cx - (r.left + r.width / 2);
+        var dy = cy - (r.top + r.height / 2);
+        var maxR = 34;
+        var dist = Math.hypot(dx, dy);
+        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+        knob.style.left = (32 + dx) + 'px';
+        knob.style.top = (32 + dy) + 'px';
+        joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+      };
+      base.addEventListener('pointerdown', function (e) { activeId = e.pointerId; base.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
+      base.addEventListener('pointermove', function (e) { if (e.pointerId === activeId) moveJoy(e.clientX, e.clientY); });
+      var endJoy = function () { activeId = null; joyVec.x = 0; joyVec.y = 0; knob.style.left = '30px'; knob.style.top = '30px'; };
+      base.addEventListener('pointerup', endJoy);
+      base.addEventListener('pointercancel', endJoy);
+
+      document.getElementById('btn-atk').onclick = function () {
+        if (atkCooldown > 0) return;
+        var st = getStats(); atkCooldown = st.cd; performAttack(1.0, st.range);
+      };
+      document.getElementById('btn-q').onclick = function () { performAttack(1.45, 4.4, 0x818cf8); };
+      document.getElementById('btn-e').onclick = function () { performAttack(1.85, 5.2, 0xf43f5e); };
+      document.getElementById('btn-r').onclick = function () { performAttack(2.6, 6.8, 0xe879f9); };
+      document.getElementById('btn-dash').onclick = function () {
+        if (dashCooldown > 0) return;
+        dashCooldown = 1.1;
+        var dirX = Math.sin(playerRig.rotation.y), dirZ = Math.cos(playerRig.rotation.y);
+        playerPos.x = Math.max(-175, Math.min(175, playerPos.x + dirX * 5.2));
+        playerPos.z = Math.max(-175, Math.min(175, playerPos.z + dirZ * 5.2));
+        spawnRingVfx(playerPos.x, playerPos.z, 0x38bdf8, 2.2);
+      };
+      document.getElementById('btn-pot').onclick = function () {
+        if (state.potions <= 0) return showToast('Žiadne elixíry!');
+        var st = getStats();
+        state.potions -= 1;
+        state.hp = Math.min(st.maxHp, state.hp + Math.round(st.maxHp * 0.45));
+        floatText(new THREE.Vector3(playerPos.x, 2.4, playerPos.z), '+HEAL', '#4ade80');
+        updateHud(); saveState();
+      };
+      document.getElementById('btn-cheat').onclick = function () {
+        if (!isAdminUser(currentUser)) return showToast('Prístup zamietnutý.');
+        state.silver = 999999999; state.diamonds = 999999; state.perkPoints = Math.max(state.perkPoints, 500);
+        updateHud(); saveState(); showToast('⚡ Cheat doplnený: 999M 🪙 • 999K 💎!');
+      };
+      document.getElementById('btn-sound').onclick = function () {
+        soundOn = !soundOn; this.textContent = soundOn ? '🔊' : '🔇';
+      };
+      document.getElementById('hud-quest-box').onclick = function () {
+        activeTab = 'quests'; renderNav(); renderActiveTab();
+      };
+      document.getElementById('item-detail-modal').addEventListener('click', function (e) {
+        if (e.target === this) this.classList.add('hidden-view');
+      });
+
+      window.addEventListener('keydown', function (e) { keysDown[e.key.toLowerCase()] = true; });
+      window.addEventListener('keyup', function (e) { keysDown[e.key.toLowerCase()] = false; });
+    }
+
+    function initCreatorPreview() {
+      try {
+        var cv = document.getElementById('creator-canvas');
+        if (!cv || typeof THREE === 'undefined') return;
+        var w = cv.clientWidth || 340;
+        var h = cv.clientHeight || 192;
+        if (!creatorRenderer) {
+          creatorScene = new THREE.Scene();
+          creatorScene.background = new THREE.Color(0x0b1222);
+          creatorCamera = new THREE.PerspectiveCamera(40, w / Math.max(1, h), 0.1, 50);
+          creatorCamera.position.set(0, 1.85, 5.2);
+          creatorCamera.lookAt(0, 1.25, 0);
+          creatorRenderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+          creatorRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          creatorScene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.2));
+          var d = new THREE.DirectionalLight(0xfff1d6, 1.3); d.position.set(4, 6, 5); creatorScene.add(d);
+          var ped = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.22, 22), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+          ped.position.y = -0.11; creatorScene.add(ped);
+          creatorRig = createCustomCharacterRig(false);
+          creatorScene.add(creatorRig);
+          (function loop() {
+            var cs = document.getElementById('creator-screen');
+            if (cs && !cs.classList.contains('hidden-view') && creatorRig && creatorRenderer && creatorScene && creatorCamera) {
+              creatorRig.rotation.y += 0.016;
+              creatorRenderer.render(creatorScene, creatorCamera);
+            }
+            requestAnimationFrame(loop);
+          })();
+        }
+        creatorCamera.aspect = w / Math.max(1, h);
+        creatorCamera.updateProjectionMatrix();
+        creatorRenderer.setSize(w, h, false);
+      } catch (e) {
+        var box = document.getElementById('fatal-err');
+        if (box) { box.textContent = 'Creator 3D error: ' + e.message; box.classList.remove('hidden-view'); }
+      }
+    }
+
+    function renderCreatorOptions() {
+      var ap = state.appearance;
+      var sync = function () {
+        if (creatorRig) applyAppearanceToRig(creatorRig, ap);
+        if (playerRig) applyAppearanceToRig(playerRig, ap);
+      };
+      // Gender
+      document.getElementById('cr-gender').innerHTML =
+        [['male', 'Muž'], ['female', 'Žena']].map(function (g) {
+          return '<button data-g="' + g[0] + '" class="py-2 rounded-lg font-bold border ' + (ap.gender === g[0] ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + g[1] + '</button>';
+        }).join('');
+      document.querySelectorAll('[data-g]').forEach(function (b) {
+        b.onclick = function () { ap.gender = b.getAttribute('data-g'); sync(); renderCreatorOptions(); };
+      });
+      // Build
+      document.getElementById('cr-build').innerHTML = BUILD_OPTS.map(function (x) {
+        return '<button data-b="' + x.key + '" class="py-1.5 rounded-lg text-[11px] font-bold border ' + (ap.build === x.key ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + x.label + '</button>';
+      }).join('');
+      document.querySelectorAll('[data-b]').forEach(function (b) {
+        b.onclick = function () { ap.build = b.getAttribute('data-b'); sync(); renderCreatorOptions(); };
+      });
+      // Skin
+      document.getElementById('cr-skin').innerHTML = SKIN_COLORS.map(function (c) {
+        return '<button data-sk="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.skin === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
+      }).join('');
+      document.querySelectorAll('[data-sk]').forEach(function (b) {
+        b.onclick = function () { ap.skin = b.getAttribute('data-sk'); sync(); renderCreatorOptions(); };
+      });
+      // Hair style (5)
+      document.getElementById('cr-hair-style').innerHTML = [0, 1, 2, 3, 4].map(function (i) {
+        return '<button data-hs="' + i + '" class="py-1.5 rounded-lg font-bold border ' + (ap.hairStyle === i ? 'bg-indigo-600 border-indigo-300 text-white' : 'bg-slate-900 border-slate-700 text-slate-300') + '">' + (i + 1) + '</button>';
+      }).join('');
+      document.querySelectorAll('[data-hs]').forEach(function (b) {
+        b.onclick = function () { ap.hairStyle = Number(b.getAttribute('data-hs')); sync(); renderCreatorOptions(); };
+      });
+      // Hair color (5)
+      document.getElementById('cr-hair-color').innerHTML = HAIR_COLORS.map(function (c) {
+        return '<button data-hc="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.hairColor === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
+      }).join('');
+      document.querySelectorAll('[data-hc]').forEach(function (b) {
+        b.onclick = function () { ap.hairColor = b.getAttribute('data-hc'); sync(); renderCreatorOptions(); };
+      });
+      // Eye color (4)
+      document.getElementById('cr-eye-color').innerHTML = EYE_COLORS.map(function (c) {
+        return '<button data-ec="' + c + '" class="w-8 h-8 rounded-full border-2 ' + (ap.eyeColor === c ? 'border-white scale-110' : 'border-slate-600') + '" style="background:' + c + '"></button>';
+      }).join('');
+      document.querySelectorAll('[data-ec]').forEach(function (b) {
+        b.onclick = function () { ap.eyeColor = b.getAttribute('data-ec'); sync(); renderCreatorOptions(); };
+      });
+    }
+
+    function openCharacterCreator() {
+      var cs = document.getElementById('creator-screen');
+      if (!cs) return;
+      document.getElementById('cr-name-display').textContent = state.appearance.name || currentUser || 'Hrdina';
+      renderCreatorOptions();
+      cs.classList.remove('hidden-view');
+      requestAnimationFrame(function () {
+        initCreatorPreview();
+        if (creatorRig) applyAppearanceToRig(creatorRig, state.appearance);
+      });
+    }
+
+    function bindAuthAndCreator() {
+      var mode = 'login';
+      var tLogin = document.getElementById('auth-tab-login');
+      var tReg = document.getElementById('auth-tab-reg');
+      var errEl = document.getElementById('auth-err');
+      var showErr = function (m) { errEl.textContent = m; errEl.classList.remove('hidden-view'); };
+      var setMode = function (m) {
+        mode = m;
+        tLogin.className = 'py-2 rounded-lg text-xs font-extrabold ' + (m === 'login' ? 'bg-amber-500 text-slate-950' : 'text-slate-300');
+        tReg.className = 'py-2 rounded-lg text-xs font-extrabold ' + (m === 'reg' ? 'bg-amber-500 text-slate-950' : 'text-slate-300');
+        errEl.classList.add('hidden-view');
+      };
+      tLogin.onclick = function () { setMode('login'); };
+      tReg.onclick = function () { setMode('reg'); };
+
+      document.getElementById('auth-submit').onclick = function () {
+        var u = (document.getElementById('auth-user').value || '').trim();
+        var p = document.getElementById('auth-pass').value || '';
+        if (u.length < 2) return showErr('Zadaj meno účtu (min. 2 znaky).');
+        if (p.length < 4) return showErr('Heslo musí mať aspoň 4 znaky.');
+        var acc = getAccounts();
+        var key = u.toLowerCase();
+        if (mode === 'reg') {
+          if (key === ADMIN_USER) return showErr('Toto meno účtu je rezervované pre administrátora.');
+          if (acc[key]) return showErr('Tento účet už existuje. Prepni na Prihlásiť sa.');
+          acc[key] = { username: u, password: p };
+          setAccounts(acc);
+          currentUser = u;
+          localStorage.setItem(SESSION_KEY, u);
+          loadUserState(u);
+          document.getElementById('auth-screen').classList.add('hidden-view');
+          if (!scene) init3D();
+          else applyAppearanceToRig(playerRig, state.appearance);
+          updateHud();
+          openCharacterCreator();
+        } else {
+          if (key === ADMIN_USER && p === ADMIN_PASS) {
+            currentUser = ADMIN_USER;
+            localStorage.setItem(SESSION_KEY, currentUser);
+            loadUserState(currentUser);
+            document.getElementById('auth-screen').classList.add('hidden-view');
+            if (!scene) init3D();
+            else applyAppearanceToRig(playerRig, state.appearance);
+            updateHud();
+            showToast('🛡️ Prihlásený ako ADMIN (cheat režim aktívny)');
+            return;
+          }
+          if (!acc[key] || acc[key].password !== p) return showErr('Nesprávne meno alebo heslo.');
+          currentUser = acc[key].username;
+          localStorage.setItem(SESSION_KEY, currentUser);
+          loadUserState(currentUser);
+          document.getElementById('auth-screen').classList.add('hidden-view');
+          if (!scene) init3D();
+          else applyAppearanceToRig(playerRig, state.appearance);
+          updateHud();
+        }
+      };
+
+      document.getElementById('cr-save').onclick = function () {
+        saveState();
+        if (playerRig) applyAppearanceToRig(playerRig, state.appearance);
+        updateHud();
+        document.getElementById('creator-screen').classList.add('hidden-view');
+        showToast('Postava uložená!');
+      };
+      document.getElementById('cr-close').onclick = function () {
+        document.getElementById('creator-screen').classList.add('hidden-view');
+      };
+      document.getElementById('btn-open-creator').onclick = openCharacterCreator;
+      document.getElementById('btn-logout').onclick = function () {
+        localStorage.removeItem(SESSION_KEY);
+        currentUser = null;
+        document.getElementById('auth-screen').classList.remove('hidden-view');
+      };
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('load', function () {
+      try {
+        var savedUser = null;
+        try { savedUser = localStorage.getItem(SESSION_KEY); } catch (e) {}
+        if (savedUser) {
+          currentUser = savedUser;
+          loadUserState(savedUser);
+          document.getElementById('auth-screen').classList.add('hidden-view');
+        } else {
+          state = defaultState('Hrdina');
+        }
+        renderNav();
+        bindControls();
+        bindAuthAndCreator();
+        init3D();
+        updateHud();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        var box = document.getElementById('fatal-err');
+        if (box) { box.textContent = 'Init error: ' + err.message; box.classList.remove('hidden-view'); }
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
